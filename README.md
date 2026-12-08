@@ -46,6 +46,7 @@ project's decompilation, and repeats the object's draw code in 3D instead of on 
 | `Giant_Cross` | `Giant_Cross` | `DRA.BIN` | the giant spinning cross of the Cross's item crash, upright. Richter's copy (`RIC.BIN`) has the same geometry and, in `F_GAME2.BIN`, the same pictures, so it only comes out (as `Giant_Cross_Richter`) if they ever differ |
 | `Sword_Familiar` | `Sword_Familiar`, `Sword_Familiar_Lv50`, `..._UnusedUV` | `SERVANT/TT_004`, `FT_004` | the Sword familiar: the sword it is below level 50 and the bigger one from level 50. Each mesh has a second UV set the game never picks (`_UnusedUV`) |
 | `Death_Sky_Swirl` | `Death_Sky_Swirl` | `ST/NO3` | the sky swirling over the castle entrance while Death takes Alucard's equipment: a flat square split into 8 x 8, depth-cued |
+| `Outer_Wall_Brick` | `Outer_Wall_Brick`, `Outer_Wall_Brick_Small` | `ST/NO1` | the stone blocks tumbling out of the Outer Wall's crumbling wall, and the small pieces they break into, GTE-lit as at rest |
 
 The inverted castle's copies (`RTOP`, `RNO2`, `RDAI`...) use the same data turned upside down, so they
 aren't ripped separately. Not 3D, so not here: the castle drawbridge that rises in the intro

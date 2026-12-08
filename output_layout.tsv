@@ -30,6 +30,8 @@ Coffin_Fake_Trio	OBJECT/Coffin_FakeTrio
 Giant_Cross	OBJECT/GiantCross
 Giant_Cross_Richter	OBJECT/GiantCross
 Library_Bookcase	OBJECT/Library_Bookcase
+Outer_Wall_Brick	OBJECT/OuterWall_Brick
+Outer_Wall_Brick_Small	OBJECT/OuterWall_Brick
 Sealed_Door	OBJECT/SealedDoor
 Sword_Familiar	OBJECT/SwordFamiliar
 Sword_Familiar_Lv50	OBJECT/SwordFamiliar
