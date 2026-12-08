@@ -28,18 +28,49 @@ project's decompilation, and repeats the object's draw code in 3D instead of on 
 
 | folder | models | from | notes |
 |---|---|---|---|
-| `Save_Coffin` | `Save_Coffin`, `Save_Crystal` (+ `_B`) | `DRA.BIN` | the coffin that closes around Alucard when saving, and the crystal it forms from. `_B`: the palette used once, in the Underground Caverns room before the Succubus |
-| `Spellbook`, `Magic_Tome` | `Spellbook`, `Magic_Tome`, `Unused_Book` | `ST/LIB` | Long Library flying books: two hinged covers (parts `cover_left` / `cover_right`), exported closed. `Unused_Book` is a third UV set the game never uses |
+| `Save_Coffin` | `Save_Coffin`, `Save_Crystal`, `Save_Coffin_Sequence` (+ `_B`) | `DRA.BIN` | the coffin that closes around Alucard when saving, and the crystal it forms from. `_Sequence` holds both (coffin shown at rest) for the save animation. `_B`: the palette used once, in the Underground Caverns room before the Succubus |
+| `Spellbook`, `Magic_Tome` | `Spellbook`, `Magic_Tome`, `Unused_Book` | `ST/LIB` | Long Library flying books: two hinged covers (parts `cover_left` / `cover_right`), closed at rest. `Unused_Book` is a third UV set the game never uses |
 | `Library_Bookcase` | `Library_Bookcase` | `ST/LIB` | the bookcase that spins round to open a passage |
 | `Clock_Tower` | `Clock_Tower`, `Clock_Tower_Prologue` | `ST/TOP`, `ST/ST0` | the background clock tower of the Castle Keep, and the shorter one in the prologue |
 | `Royal_Chapel_Hall` | `Royal_Chapel_Hall` | `ST/DAI` | the hall of stained-glass windows behind the Royal Chapel: windows, light beams, ceiling ribs, far doorway and the strip of light on the floor, as one scene |
+| `Royal_Chapel_Clouds` | `Royal_Chapel_Clouds` | `ST/DAI` | the cloud layers above and below the Royal Chapel's outdoor rooms (tile seamlessly sideways) |
 | `Background_House` | `House_A`, `House_B`, `House_Nightmare_A/B` | `ST/NO2`, `ST/DRE` | the 3D houses behind Olrox's Quarters and in Alucard's nightmare (two palette sets each) |
 | `Castle_Door` | `Castle_Door` | `ST/NO3` | a leaf of the castle's front door that slams shut in the intro |
+| `Sealed_Door` | `Sealed_Door` | `ST/NO0` | a magically sealed door (Jewel of Open) with its glow. **Rebuilt**: the game draws it as flat strips sized by sine and cosine, not with the GTE; CvSotNrip builds the 3D door those strips are a projection of (see `models/sealed_door.py`) |
 | `Coffin_Fake_Trio` | `Coffin_Fake_Trio` | `BOSS/RBO0` | the coffin the fake Trevor, Grant and Sypha come out of (parts `door_left`, `door_right`, `body`) |
 | `Catacombs_Cavern` | `Catacombs_Cavern` | `ST/CAT` | the sloped cave walls behind the lava in the Catacombs (tiles seamlessly sideways) |
+| `Shaft_Rings` | `Shaft_Rings` | `ST/RCEN` | the three rings spinning around Shaft's crystal ball |
+| `Darkwing_Bat_Wings` | `Darkwing_Bat_Wings` | `ST/RNZ1` | Darkwing Bat's wings (the body is a sprite), spread flat at rest |
 
 The inverted castle's copies (`RTOP`, `RNO2`, `RDAI`...) use the same data turned upside down, so they
-aren't ripped separately.
+aren't ripped separately. Not 3D, so not here: the castle drawbridge that rises in the intro
+(flat sprites turned in the screen plane) and Shaft's crystal ball (a sprite).
+
+### Animations
+
+Replayed from the game's own code, at 60 frames a second:
+
+| model | clips |
+|---|---|
+| `Spellbook`, `Magic_Tome` | `attack` (the covers open while the pages fly out, then close), `death` |
+| `Save_Crystal` | `idle` (slow spin, heartbeat pulse) |
+| `Save_Coffin` | `shatter` (each triangle flies off outward and upward in turn) |
+| `Save_Coffin_Sequence` | `save` (crystal grows and spins up, turns into the coffin, which stops facing the camera, spins up again and shatters), `save_failed` (the coffin morphs back into the crystal) |
+| `Library_Bookcase` | `push` (pushed for 2 s, then coasts, with the game's momentum and friction) |
+| `Castle_Door` | `slam_shut` |
+| `Coffin_Fake_Trio` | `fight_start` (doors shut, it spins, doors open) |
+| `Sealed_Door` | `open_close` |
+| `Shaft_Rings` | `spin` (2048 frames, loops) |
+| `Darkwing_Bat_Wings` | `fly`, `hover`, `swoop` (one cycle each, loops) |
+
+The glTF has every clip as a separate animation. The DAE has the clips that move whole parts
+one after another on one timeline, each also given as an `<animation_clip>` (start/end
+times). Clips that bend meshes (morph targets: the wings, the shatter, the failed save's
+morph) are glTF-only, since Blender's COLLADA importer ignores `<morph>`; there the DAE has the
+rest pose. The OBJ is always the rest pose. A part that only shows during an animation (the
+crystal in `Save_Coffin_Sequence`) has scale 0 at rest and is left out of the OBJ. The game
+fades the crystal into the coffin, but glTF can't animate transparency, so the `save` clip
+swaps them where the two fades meet.
 
 ## Install
 
@@ -78,8 +109,8 @@ come out wrong, since the data sits at other offsets there.
 * **Axes and units:** the game's GTE space (x right, y down, z away from the camera) becomes Y-up,
   right-handed: (x, y, z) → (x, −y, −z). 1 game unit = 1 cm, so the save coffin is ~1 m tall.
   Objects are exported in their own model space, except the backgrounds the game builds in front
-  of its camera (`Royal_Chapel_Hall`, `Catacombs_Cavern`): those are in camera space, with the
-  game's camera at the origin looking down −Z.
+  of its camera (`Royal_Chapel_Hall`, `Royal_Chapel_Clouds`, `Catacombs_Cavern`): those are in
+  camera space, with the game's camera at the origin looking down −Z.
 * **Winding / culling:** where the game culls back faces (NCLIP) the export is single-sided.
   Where it draws every face sorted by depth instead, the materials are double-sided
   (material names ending in `_2s`).
@@ -119,7 +150,7 @@ their first frame.
 | `export.py` | glTF+bin / OBJ+MTL / DAE writers (adapted from FF9rip's static exporter) |
 | `models/*.py` | one extractor per object, each documented with the sotn-decomp source it follows |
 | `tools/pack_game_files.py` | copies the files CvSotNrip needs off a disc image into a small zip |
-| `tools/render_gltf.py` | software renderer for checking exports (`--camera --fov 14.25` shows `Royal_Chapel_Hall` as the game does, `--camera --fov 67.4` `Catacombs_Cavern`) |
+| `tools/render_gltf.py` | software renderer for checking exports (`--camera --fov 14.25` shows `Royal_Chapel_Hall` as the game does, `--camera --fov 67.4` `Catacombs_Cavern`; `--anim N --frames 0,30,60` renders frames of a clip) |
 
 ## Credits
 
