@@ -45,6 +45,7 @@ project's decompilation, and repeats the object's draw code in 3D instead of on 
 | `Unused_Orb` | `Unused_Orb` | `ST/ST0` | an unfinished attack of the prologue's final Dracula: a spinning icosahedron and four ribbons spiralling in. Its textures point at unrelated pictures (part of the damage-number font, the "Now Loading" caption), exported as they are |
 | `Giant_Cross` | `Giant_Cross` | `DRA.BIN` | the giant spinning cross of the Cross's item crash, upright. Richter's copy (`RIC.BIN`) has the same geometry and, in `F_GAME2.BIN`, the same pictures, so it only comes out (as `Giant_Cross_Richter`) if they ever differ |
 | `Sword_Familiar` | `Sword_Familiar`, `Sword_Familiar_Lv50`, `..._UnusedUV` | `SERVANT/TT_004`, `FT_004` | the Sword familiar: the sword it is below level 50 and the bigger one from level 50. Each mesh has a second UV set the game never picks (`_UnusedUV`) |
+| `Death_Sky_Swirl` | `Death_Sky_Swirl` | `ST/NO3` | the sky swirling over the castle entrance while Death takes Alucard's equipment: a flat square split into 8 x 8, depth-cued |
 
 The inverted castle's copies (`RTOP`, `RNO2`, `RDAI`...) use the same data turned upside down, so they
 aren't ripped separately. Not 3D, so not here: the castle drawbridge that rises in the intro
@@ -68,6 +69,7 @@ Replayed from the game's own code, at 60 frames a second:
 | `Darkwing_Bat_Wings` | `fly`, `hover`, `swoop` (one cycle each, loops) |
 | `Unused_Orb` | `gather` (the streams wind in, the orb appears far away and comes closer, spinning; streams are morph targets, glTF only) |
 | `Giant_Cross` | `spin` (128 frames, loops; with the game's tilt) |
+| `Death_Sky_Swirl` | `swirl` (128 frames, loops) |
 
 The glTF has every clip as a separate animation. The DAE has the clips that move whole parts
 one after another on one timeline, each also given as an `<animation_clip>` (start/end
