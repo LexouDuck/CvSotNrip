@@ -23,6 +23,7 @@ Magic_Tome	ENEMY/MagicTome
 Shaft_Rings	ENEMY/Shaft_Rings
 Spellbook	ENEMY/Spellbook
 Unused_Book	ENEMY/UnusedBook
+Unused_Orb	ENEMY/UnusedOrb
 Castle_Door	OBJECT/CastleGate
 Coffin_Fake_Trio	OBJECT/Coffin_FakeTrio
 Library_Bookcase	OBJECT/Library_Bookcase

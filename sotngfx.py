@@ -153,8 +153,9 @@ class VramBuilder:
         self.images = [self.dra]
 
     # ---- whole files streamed into VRAM by the CD code
-    def load_f_game(self):
-        data = self.files.read("BIN/F_GAME.BIN")
+    def load_f_game(self, path="BIN/F_GAME.BIN"):
+        """F_GAME.BIN (Alucard) or F_GAME2.BIN (Richter, and the prologue stage ST0)."""
+        data = self.files.read(path)
         for i in range(33):
             chunk = data[i * 0x2000:(i + 1) * 0x2000]
             if not chunk:
@@ -348,9 +349,10 @@ class VramBuilder:
         bank = self.dra.u32(0x800A3B5C + 4 * idx)       # g_GfxSharedBank
         self.load_gfx_bank(self.dra, bank)
 
-    def init_game(self):
-        """What every stage starts with: F_GAME and DRA's default palettes (func_800EAD0C)."""
-        self.load_f_game()
+    def init_game(self, richter=False):
+        """What every stage starts with: F_GAME (F_GAME2 when playing Richter, as in the prologue
+        ST0; DRA cd.c) and DRA's default palettes (func_800EAD0C)."""
+        self.load_f_game("BIN/F_GAME2.BIN" if richter else "BIN/F_GAME.BIN")
         for i in (4, 5, 6, 7, 8, 0x17):
             self.dra_palette(i)
 

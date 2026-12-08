@@ -42,6 +42,7 @@ project's decompilation, and repeats the object's draw code in 3D instead of on 
 | `Catacombs_Cavern` | `Catacombs_Cavern`, `Catacombs_Cavern_Ice` | `ST/CAT`, `ST/RCAT` | the sloped cave walls behind the lava in the Catacombs, and the icy ones of the inverted castle's Floating Catacombs (built upside down, as in game). Both tile seamlessly sideways |
 | `Shaft_Rings` | `Shaft_Rings` | `ST/RCEN` | the three rings spinning around Shaft's crystal ball |
 | `Darkwing_Bat_Wings` | `Darkwing_Bat_Wings` | `ST/RNZ1` | Darkwing Bat's wings (the body is a sprite), spread flat at rest |
+| `Unused_Orb` | `Unused_Orb` | `ST/ST0` | an unfinished attack of the prologue's final Dracula: a spinning icosahedron and four ribbons spiralling in. Its textures point at unrelated pictures (part of the damage-number font, the "Now Loading" caption), exported as they are |
 
 The inverted castle's copies (`RTOP`, `RNO2`, `RDAI`...) use the same data turned upside down, so they
 aren't ripped separately. Not 3D, so not here: the castle drawbridge that rises in the intro
@@ -63,6 +64,7 @@ Replayed from the game's own code, at 60 frames a second:
 | `Sealed_Door` | `open_close` |
 | `Shaft_Rings` | `spin` (2048 frames, loops) |
 | `Darkwing_Bat_Wings` | `fly`, `hover`, `swoop` (one cycle each, loops) |
+| `Unused_Orb` | `gather` (the streams wind in, the orb appears far away and comes closer, spinning; streams are morph targets, glTF only) |
 
 The glTF has every clip as a separate animation. The DAE has the clips that move whole parts
 one after another on one timeline, each also given as an `<animation_clip>` (start/end
