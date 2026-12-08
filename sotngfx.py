@@ -19,6 +19,7 @@ from psx import VRAM, u16, u32, s32
 
 STAGE_BASE = 0x80180000
 DRA_BASE = 0x800A0000
+SERVANT_BASE = 0x80170000
 G_CLUT_ADDR = 0x8006CBCC           # u16 g_Clut[3][0x1000] in the main executable's BSS
 
 # x positions of the 32 chunks (32x128 words each) F_GAME / F_<stage> are cut into (cd.c D_800AC958)
@@ -355,6 +356,20 @@ class VramBuilder:
         self.load_f_game("BIN/F_GAME2.BIN" if richter else "BIN/F_GAME.BIN")
         for i in (4, 5, 6, 7, 8, 0x17):
             self.dra_palette(i)
+
+    # ---- familiars
+    def load_servant(self, n):
+        """Familiar n (SERVANT/TT_00n.BIN, its program at 0x80170000, and FT_00n.BIN, its
+        pictures): FT_ goes to (0x2C0, 0x100) 256 x 128 and (0x2C0, 0x180) 128 x 128, 4 bpp
+        (DRA cd.c, CopySupportOvlCallback); g_ServantClut (16 colours at 0x80170040) to
+        g_Clut[1][0x400], i.e. palette 0x140 (the servant's Init)."""
+        tt = Image(self.files.read(f"SERVANT/TT_{n:03d}.BIN"), SERVANT_BASE, f"TT_{n:03d}")
+        self.add_image(tt)
+        ft = self.files.read(f"SERVANT/FT_{n:03d}.BIN")
+        self.vram.load_tpage(ft[:0x4000], 0, 0x2C0, 0x100, 0x100, 0x80)
+        self.vram.load_tpage(ft[0x4000:0x6000], 0, 0x2C0, 0x180, 0x80, 0x80)
+        self.clut[0x1400:0x1410] = np.frombuffer(tt.bytes(SERVANT_BASE + 0x40, 32), "<u2")
+        return tt
 
     # ---- stage overlays
     def load_stage(self, folder, name, gfx_banks=(0,), cluts=(0,), chr_file=None):

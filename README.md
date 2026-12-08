@@ -44,6 +44,7 @@ project's decompilation, and repeats the object's draw code in 3D instead of on 
 | `Darkwing_Bat_Wings` | `Darkwing_Bat_Wings` | `ST/RNZ1` | Darkwing Bat's wings (the body is a sprite), spread flat at rest |
 | `Unused_Orb` | `Unused_Orb` | `ST/ST0` | an unfinished attack of the prologue's final Dracula: a spinning icosahedron and four ribbons spiralling in. Its textures point at unrelated pictures (part of the damage-number font, the "Now Loading" caption), exported as they are |
 | `Giant_Cross` | `Giant_Cross` | `DRA.BIN` | the giant spinning cross of the Cross's item crash, upright. Richter's copy (`RIC.BIN`) has the same geometry and, in `F_GAME2.BIN`, the same pictures, so it only comes out (as `Giant_Cross_Richter`) if they ever differ |
+| `Sword_Familiar` | `Sword_Familiar`, `Sword_Familiar_Lv50`, `..._UnusedUV` | `SERVANT/TT_004`, `FT_004` | the Sword familiar: the sword it is below level 50 and the bigger one from level 50. Each mesh has a second UV set the game never picks (`_UnusedUV`) |
 
 The inverted castle's copies (`RTOP`, `RNO2`, `RDAI`...) use the same data turned upside down, so they
 aren't ripped separately. Not 3D, so not here: the castle drawbridge that rises in the intro

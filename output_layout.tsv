@@ -30,3 +30,7 @@ Giant_Cross	OBJECT/GiantCross
 Giant_Cross_Richter	OBJECT/GiantCross
 Library_Bookcase	OBJECT/Library_Bookcase
 Sealed_Door	OBJECT/SealedDoor
+Sword_Familiar	OBJECT/SwordFamiliar
+Sword_Familiar_Lv50	OBJECT/SwordFamiliar
+Sword_Familiar_Lv50_UnusedUV	OBJECT/SwordFamiliar_Unused
+Sword_Familiar_UnusedUV	OBJECT/SwordFamiliar_Unused
