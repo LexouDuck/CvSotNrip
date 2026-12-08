@@ -26,7 +26,7 @@ model format. CvSotNrip has one extractor per object. Each reads that object's d
 disc at offsets worked out from the [sotn-decomp](https://github.com/Xeeynamo/sotn-decomp)
 project's decompilation, and repeats the object's draw code in 3D instead of on screen.
 
-| folder | models | from | notes |
+| automatic folder | models | from | notes |
 |---|---|---|---|
 | `Save_Coffin` | `Save_Coffin`, `Save_Crystal`, `Save_Coffin_Sequence` (+ `_B`) | `DRA.BIN` | the coffin that closes around Alucard when saving, and the crystal it forms from. `_Sequence` holds both (coffin shown at rest) for the save animation. `_B`: the palette used once, in the Underground Caverns room before the Succubus |
 | `Spellbook`, `Magic_Tome` | `Spellbook`, `Magic_Tome`, `Unused_Book` | `ST/LIB` | Long Library flying books: two hinged covers (parts `cover_left` / `cover_right`), closed at rest. `Unused_Book` is a third UV set the game never uses |
@@ -95,6 +95,7 @@ roughly 10 MB zipped). `.chd` / `.pbp` images must be converted to `.bin/.cue` f
 | option | effect |
 |---|---|
 | `--only LIST` | only these models / folders |
+| `--layout FILE` | which folder each model goes to (default `output_layout.tsv`; `none` = the automatic folders) |
 | `--no-gltf`, `--no-dae`, `--no-obj` | skip those formats |
 | `--embed-textures` | put the PNGs inside the `.bin` instead of next to it |
 | `--dump-vram` | also save the rebuilt VRAM next to each model (to check textures) |
@@ -103,6 +104,26 @@ roughly 10 MB zipped). `.chd` / `.pbp` images must be converted to `.bin/.cue` f
 Each file read is compared with the US release's SHA-1 (from sotn-decomp). Other releases
 (Japanese, European, Greatest Hits revisions...) are reported, and their models will very likely
 come out wrong, since the data sits at other offsets there.
+
+## Output layout
+
+`output_layout.tsv` says which folder (under `-o`) each model goes to, one `model<TAB>folder`
+line per model. The default sorts them into `BG/`, `ENEMY/` and `OBJECT/`:
+
+```
+sotn_models/
+  manifest.tsv
+  BG/Catacombs_Cavern/  BG/Catacombs_Cavern_Ice/  BG/ClockTower/  BG/ClockTower_Prologue/
+  BG/House/ (House_A, House_B)  BG/House_Nightmare/  BG/RoyalChapel_Clouds/  BG/RoyalChapel_Hall/
+  BG/Save_Coffin/ (Save_Coffin, Save_Coffin_Sequence)  BG/Save_Coffin_Nightmare/ (the _B ones)
+  BG/Save_Crystal/  BG/Save_Crystal_Nightmare/
+  ENEMY/DarkwingBat_Wings/  ENEMY/MagicTome/  ENEMY/Shaft_Rings/  ENEMY/Spellbook/  ENEMY/UnusedBook/
+  OBJECT/CastleGate/  OBJECT/Coffin_FakeTrio/  OBJECT/Library_Bookcase/  OBJECT/SealedDoor/
+```
+
+Edit the file to move things around (`--layout other.tsv` to use another one). A model the file
+doesn't list goes to its automatic folder (the first column of the table above), and the console
+says so.
 
 ## Conventions
 
@@ -142,6 +163,7 @@ their first frame.
 | file | |
 |---|---|
 | `cvsotnrip.py` | command line |
+| `output_layout.tsv` | output folder of each model |
 | `gamefiles.py` | disc image / folder / zip access, US release checksums |
 | `ecm.py` | `.ecm` decoder (from FF9rip) |
 | `psx.py` | VRAM, texture page decoding, GTE rotation matrices |

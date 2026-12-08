@@ -1,0 +1,28 @@
+# Where each model goes: model name <TAB> folder under the output directory.
+# Models not listed go to their automatic folder (python cvsotnrip.py ... --layout none uses only those).
+# Lines starting with # are comments.
+Catacombs_Cavern	BG/Catacombs_Cavern
+Catacombs_Cavern_Ice	BG/Catacombs_Cavern_Ice
+Clock_Tower	BG/ClockTower
+Clock_Tower_Prologue	BG/ClockTower_Prologue
+House_A	BG/House
+House_B	BG/House
+House_Nightmare_A	BG/House_Nightmare
+House_Nightmare_B	BG/House_Nightmare
+Royal_Chapel_Clouds	BG/RoyalChapel_Clouds
+Royal_Chapel_Hall	BG/RoyalChapel_Hall
+Save_Coffin	BG/Save_Coffin
+Save_Coffin_Sequence	BG/Save_Coffin
+Save_Coffin_B	BG/Save_Coffin_Nightmare
+Save_Coffin_Sequence_B	BG/Save_Coffin_Nightmare
+Save_Crystal	BG/Save_Crystal
+Save_Crystal_B	BG/Save_Crystal_Nightmare
+Darkwing_Bat_Wings	ENEMY/DarkwingBat_Wings
+Magic_Tome	ENEMY/MagicTome
+Shaft_Rings	ENEMY/Shaft_Rings
+Spellbook	ENEMY/Spellbook
+Unused_Book	ENEMY/UnusedBook
+Castle_Door	OBJECT/CastleGate
+Coffin_Fake_Trio	OBJECT/Coffin_FakeTrio
+Library_Bookcase	OBJECT/Library_Bookcase
+Sealed_Door	OBJECT/SealedDoor
