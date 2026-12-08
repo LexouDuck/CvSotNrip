@@ -164,6 +164,8 @@ def write_gltf(folder, model, extras=None, embed_textures=False):
         t = model.node_t(oname)
         if np.any(t):
             node["translation"] = [float(x) for x in t]
+        if model.model and oname in model.model.hidden:
+            node["scale"] = [0.0, 0.0, 0.0]
         nodes.append(node)
         node_of[oname] = len(nodes) - 1
         nodes[0]["children"].append(len(nodes) - 1)
@@ -217,7 +219,7 @@ def write_obj(folder, model, comment=""):
     L += ["# vertex colours: v x y z r g b (they tint the texture, as on the PS1)", f"mtllib {name}.mtl"]
     base = 1
     for oname, prims in model.objects:
-        if not prims:
+        if not prims or (model.model and oname in model.model.hidden):
             continue
         L.append(f"o {oname}")
         node_t = model.node_t(oname)
@@ -316,6 +318,8 @@ def write_dae(folder, model):
         X.append("</mesh></geometry>")
         used = sorted({p["material"] for p in prims}, key=lambda k: model.materials[k]["name"])
         rest = np.eye(4)
+        if model.model and oname in model.model.hidden:
+            rest[:3, :3] = 0
         rest[:3, 3] = model.node_t(oname)
         nodes.append(f'<node id="{gid}_node" name="{oname}" type="NODE"><matrix sid="transform">{_fl(rest)}</matrix>'
                      f'<instance_geometry url="#{gid}">'
@@ -359,6 +363,8 @@ def _dae_animations(model):
             else:
                 n = c.frames
                 t, q, sc = np.tile(model.node_t(part), (n, 1)), np.tile([0, 0, 0, 1.0], (n, 1)), None
+                if part in model.model.hidden:
+                    sc = np.zeros(n)
             for i in range(c.frames):
                 m = np.eye(4)
                 x, y, z, w = q[i]

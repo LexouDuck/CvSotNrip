@@ -91,6 +91,7 @@ class Model:
         self.loaded = []            # extra graphics banks / palettes found for it (report)
         self.pivots = {}            # part -> node position (game space); default origin
         self.clips = []             # [Clip]
+        self.hidden = set()         # parts only shown by animations (scale 0 at rest, not in the OBJ)
 
     def pivot(self, part):
         return np.asarray(self.pivots.get(part, (0, 0, 0)), float)
