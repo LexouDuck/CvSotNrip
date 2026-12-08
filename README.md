@@ -152,12 +152,18 @@ sotn_models/
   BG/Save_Crystal/  BG/Save_Crystal_Nightmare/
   ENEMY/DarkwingBat_Wings/  ENEMY/MagicTome/  ENEMY/Shaft_Rings/  ENEMY/Spellbook/  ENEMY/UnusedBook/
   OBJECT/CastleGate/  OBJECT/Coffin_FakeTrio/  OBJECT/Library_Bookcase/  OBJECT/SealedDoor/
+added since:
+  BG/CastleKeep_Clouds/  BG/CastleEntrance_SkySwirl/  BG/Vortex_Prologue/
+  ENEMY/Azaghal_Sword/  ENEMY/FrozenShade/ (crystal, icicle)  ENEMY/UnusedOrb/
+  OBJECT/GiantCross/  OBJECT/OuterWall_Brick/ (+ _Small)  OBJECT/ShuttingWindow/
+  OBJECT/SwordFamiliar/ (+ _Lv50)  OBJECT/SwordFamiliar_Unused/ (the unused UV sets)
 ```
 
 With `--preview`, each folder also gets a `preview.glb` for The Models Resource's 3D viewer: the
 folder's first model in the layout file (so `House_A` for `BG/House`, `Save_Coffin` for
 `BG/Save_Coffin`; reorder the lines to pick another), with its textures inside, posed at the
 first frame of its first animation (morph targets and hidden parts included), and no animations.
+`Unused_Orb` is the one exception: its first frame is still empty, so its preview shows the last.
 
 Edit the file to move things around (`--layout other.tsv` to use another one). A model the file
 doesn't list goes to its automatic folder (the first column of the table above), and the console

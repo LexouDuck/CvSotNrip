@@ -132,9 +132,13 @@ def write_glb(path, model, extras=None):
 
 
 def first_frame(model):
-    """A copy of `model` (Ripped) posed at the first frame of its first clip, without clips:
-    node transforms and morph weights baked into the vertices, parts hidden then left out."""
+    """A copy of `model` (Ripped) posed at the first frame of its first clip (or the frame its
+    Model names as preview_frame), without clips: node transforms and morph weights baked into
+    the vertices, parts hidden then (and triangles collapsed to nothing) left out."""
     clip = model.clips[0] if model.clips else None
+    fi = getattr(model.model, "preview_frame", 0) if model.model else 0
+    if clip is not None:
+        fi = min(fi, clip.frames - 1)
     objects = []
     for oname, prims in model.objects:
         t, r, sc, w = model.node_t(oname), np.eye(3), 1.0, None
@@ -142,9 +146,9 @@ def first_frame(model):
             sc = 0.0
         if clip is not None and oname in clip.tracks:
             tt, q, s = _clip_trs(clip, oname)
-            t, r, sc = tt[0], _q2m(q[0]), (1.0 if s is None else float(s[0]))
+            t, r, sc = tt[fi], _q2m(q[fi]), (1.0 if s is None else float(s[fi]))
         if clip is not None and oname in clip.weights:
-            w = np.asarray(clip.weights[oname], float)[0]
+            w = np.asarray(clip.weights[oname], float)[fi]
         if sc == 0.0:
             continue
         baked = []
@@ -159,11 +163,19 @@ def first_frame(model):
             if w is not None and p.get("targets"):          # the shape changed: recompute normals
                 tri = pos.reshape(-1, 3, 3)
                 n = np.cross(tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0])
-                n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-12)
-                nrm = np.repeat(n, 3, axis=0)
+                ln = np.linalg.norm(n, axis=1)
+                keep = ln > 1e-9                            # collapsed triangles are left out
+                n = n[keep] / ln[keep, None]
+                rows = np.repeat(keep, 3)
+                p = dict(p, col=p["col"][rows], uv=p["uv"][rows],
+                         tris=np.arange(3 * int(keep.sum()), dtype=np.uint32).reshape(-1, 3))
+                pos, nrm = pos[rows], np.repeat(n, 3, axis=0)
+                if not len(pos):
+                    continue
             q = dict(p, pos=pos.astype(np.float32), nrm=nrm.astype(np.float32), targets=[])
             baked.append(q)
-        objects.append((oname, baked))
+        if baked:
+            objects.append((oname, baked))
     return Ripped(model.name, model.materials, objects)
 
 

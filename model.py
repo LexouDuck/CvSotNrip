@@ -92,6 +92,7 @@ class Model:
         self.pivots = {}            # part -> node position (game space); default origin
         self.clips = []             # [Clip]
         self.hidden = set()         # parts only shown by animations (scale 0 at rest, not in the OBJ)
+        self.preview_frame = 0      # frame of the first clip that preview.glb shows
 
     def pivot(self, part):
         return np.asarray(self.pivots.get(part, (0, 0, 0)), float)
