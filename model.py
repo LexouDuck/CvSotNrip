@@ -159,7 +159,18 @@ def build(model, vram_builder, vram=None):
         pal = vram_builder.palette(clut, 256 if depth == 1 else 16) if depth != 2 else None
         page = decode_page(vram, tpage, pal)
         crop = page[v0:v1 + 1, u0:u1 + 1]
-        textures[(tpage, clut)] = dict(img=crop, u0=u0, v0=v0, w=u1 + 1 - u0, h=v1 + 1 - v0, slot=slot)
+        # tints above 128 brighten the texture on the PS1 (texel x tint / 128, clamped), which a
+        # vertex colour (at most 1.0) can't do: bake the brightest tint into the picture instead
+        # and scale the vertex colours down by as much
+        top = max([max(c) for _n, faces in model.parts for f in faces
+                   if f.uv is not None and (f.tpage, f.clut) == (tpage, clut) and f.col is not None
+                   for c in f.col] + [128])
+        k = top / 128.0
+        if k > 1.0:
+            crop = crop.copy()
+            crop[..., :3] = np.minimum(np.round(crop[..., :3].astype(float) * k), 255).astype(np.uint8)
+        textures[(tpage, clut)] = dict(img=crop, u0=u0, v0=v0, w=u1 + 1 - u0, h=v1 + 1 - v0, slot=slot,
+                                       k=k)
     materials = {}
     for k in keys:
         tpage, clut, blend, two = k
@@ -201,7 +212,7 @@ def build(model, vram_builder, vram=None):
                         nrm.append(nv)
                         cc = f.col[i] if f.col is not None else (128, 128, 128)
                         # textured: the colour tints the texture, 128 = unchanged; untextured: it is the colour
-                        scale = 128.0 if f.uv is not None else 255.0
+                        scale = 128.0 * t["k"] if t else 255.0
                         col.append([min(cc[0] / scale, 1.0), min(cc[1] / scale, 1.0), min(cc[2] / scale, 1.0), 1.0])
                         if t:
                             u, v = f.uv[i]

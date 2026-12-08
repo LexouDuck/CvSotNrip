@@ -156,6 +156,9 @@ says so.
   (material names ending in `_2s`).
 * **Colours:** the PS1 multiplies textures by vertex colours where 128 = unchanged. Exported
   vertex colours are that value / 128, so most models have plain white ones (left out of the glTF).
+  Above 128 the PS1 brightens the texture, which a vertex colour can't: where a texture is tinted
+  up to t > 128, its PNG is brightened by t / 128 and the vertex colours divided by as much
+  (the Castle Keep clouds, the houses, a chapel window).
   Untextured polygons (the chapel's strip of floor light) get their colour as-is (value / 255).
 * **Transparency:** semi-transparent polygons get blended materials named after the PS1 mode
   (`tex03_add`, `_half`, `_sub`, `_quarter`), approximated in glTF/OBJ/DAE with an alpha value.

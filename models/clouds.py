@@ -67,7 +67,7 @@ def keep(files, opts):
     sea of clouds (pictures 1-4, palettes 0x4A/0x4B) 320 below. The game flickers each pair of
     palettes every frame; the first of each is used. Drawn half-transparent (page 0xF, abr 0) and
     tinted from (240, 240, 240) near down to about (58, 36, 86) at the far end; tints above 128
-    brighten the texture in game, the export clamps them to 1.0. The vertical scroll term
+    brighten the texture in game (model.build bakes that into the PNG). The vertical scroll term
     ((0x340 - room scroll y) >> 3) the game adds to both layers is left out."""
     if not files.exists("ST/TOP/TOP.BIN"):
         return []
