@@ -38,7 +38,7 @@ project's decompilation, and repeats the object's draw code in 3D instead of on 
 | `Castle_Door` | `Castle_Door` | `ST/NO3` | a leaf of the castle's front door that slams shut in the intro |
 | `Sealed_Door` | `Sealed_Door` | `ST/NO0` | a magically sealed door (Jewel of Open) with its glow. **Rebuilt**: the game draws it as flat strips sized by sine and cosine, not with the GTE; CvSotNrip builds the 3D door those strips are a projection of (see `models/sealed_door.py`) |
 | `Coffin_Fake_Trio` | `Coffin_Fake_Trio` | `BOSS/RBO0` | the coffin the fake Trevor, Grant and Sypha come out of (parts `door_left`, `door_right`, `body`) |
-| `Catacombs_Cavern` | `Catacombs_Cavern` | `ST/CAT` | the sloped cave walls behind the lava in the Catacombs (tiles seamlessly sideways) |
+| `Catacombs_Cavern` | `Catacombs_Cavern`, `Catacombs_Cavern_Ice` | `ST/CAT`, `ST/RCAT` | the sloped cave walls behind the lava in the Catacombs, and the icy ones of the inverted castle's Floating Catacombs (built upside down, as in game). Both tile seamlessly sideways |
 | `Shaft_Rings` | `Shaft_Rings` | `ST/RCEN` | the three rings spinning around Shaft's crystal ball |
 | `Darkwing_Bat_Wings` | `Darkwing_Bat_Wings` | `ST/RNZ1` | Darkwing Bat's wings (the body is a sprite), spread flat at rest |
 
