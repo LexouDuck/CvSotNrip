@@ -26,5 +26,7 @@ Unused_Book	ENEMY/UnusedBook
 Unused_Orb	ENEMY/UnusedOrb
 Castle_Door	OBJECT/CastleGate
 Coffin_Fake_Trio	OBJECT/Coffin_FakeTrio
+Giant_Cross	OBJECT/GiantCross
+Giant_Cross_Richter	OBJECT/GiantCross
 Library_Bookcase	OBJECT/Library_Bookcase
 Sealed_Door	OBJECT/SealedDoor
