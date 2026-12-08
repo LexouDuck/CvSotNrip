@@ -8,8 +8,17 @@ rectangle per quad. The first two quads of each cover use the entity's palette, 
 palette + 1. In game the covers open by turning about Z on the spine; exported closed, one
 part per cover. The 6th quad of each cover (the inside face) is only drawn while open.
 A third UV set (D_us_8018313C) is never used by the game.
+
+Animations (the opening angle w is ext.spellbookMagicTome.unk82; the right cover is turned
+by -w/2 about Z, the left one by +w/2, stepped as func_801CDC80 does):
+  attack  opens to 0x300 by 0x20 a frame, holds while the pages fly, closes by 0x10 a frame
+  death   opens to 0x200 by 0x10, holds for the rest of the 0x80-frame explosion, then falls
+          open to 0x700 by 8 a frame
 """
-from model import Model, quad_uv
+import numpy as np
+
+from model import Clip, Model, quad_uv
+from psx import rot_z
 from sotngfx import VramBuilder, STAGE_BASE
 
 QUADS = 0x80182FCC
@@ -36,5 +45,30 @@ def rip(files, opts):
             clut = pal + (0 if i % 6 < 2 else 1)
             m.quad("cover_right" if i < 6 else "cover_left", pts, quad_uv(r[0], r[1], r[2], r[3]),
                    tpage=TPAGE, clut=clut)
+        _clips(m)
         out.append((m, vb))
     return out
+
+
+def _approach(w, target, step):
+    out = []
+    while w != target:
+        w = min(w + step, target) if w < target else max(w - step, target)
+        out.append(w)
+    return out
+
+
+def _clip(m, name, angles):
+    c = Clip(name, len(angles))
+    c.track("cover_right", r=[rot_z(-a // 2) for a in angles])
+    c.track("cover_left", r=[rot_z(a - a // 2) for a in angles])
+    m.clips.append(c)
+
+
+def _clips(m):
+    attack = [0] + _approach(0, 0x300, 0x20)
+    attack += [0x300] * 32 + _approach(0x300, 0, 0x10)
+    _clip(m, "attack", attack)
+    death = [0] + _approach(0, 0x200, 0x10)
+    death += [0x200] * (0x80 - len(death)) + _approach(0x200, 0x700, 8)
+    _clip(m, "death", death)
