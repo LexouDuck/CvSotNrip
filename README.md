@@ -85,6 +85,7 @@ come out wrong, since the data sits at other offsets there.
   (material names ending in `_2s`).
 * **Colours:** the PS1 multiplies textures by vertex colours where 128 = unchanged. Exported
   vertex colours are that value / 128, so most models have plain white ones (left out of the glTF).
+  Untextured polygons (the chapel's strip of floor light) get their colour as-is (value / 255).
 * **Transparency:** semi-transparent polygons get blended materials named after the PS1 mode
   (`tex03_add`, `_half`, `_sub`, `_quarter`), approximated in glTF/OBJ/DAE with an alpha value.
   Palette colour 0 (0x0000) is see-through, as on the console.
@@ -118,7 +119,7 @@ their first frame.
 | `export.py` | glTF+bin / OBJ+MTL / DAE writers (adapted from FF9rip's static exporter) |
 | `models/*.py` | one extractor per object, each documented with the sotn-decomp source it follows |
 | `tools/pack_game_files.py` | copies the files CvSotNrip needs off a disc image into a small zip |
-| `tools/render_gltf.py` | software renderer for checking exports (`--camera` for the backgrounds) |
+| `tools/render_gltf.py` | software renderer for checking exports (`--camera --fov 14.25` shows `Royal_Chapel_Hall` as the game does, `--camera --fov 67.4` `Catacombs_Cavern`) |
 
 ## Credits
 

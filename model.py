@@ -134,7 +134,9 @@ def build(model, vram_builder, vram=None):
                         pos.append(p[i])
                         nrm.append(nv)
                         cc = f.col[i] if f.col is not None else (128, 128, 128)
-                        col.append([min(cc[0] / 128, 1.0), min(cc[1] / 128, 1.0), min(cc[2] / 128, 1.0), 1.0])
+                        # textured: the colour tints the texture, 128 = unchanged; untextured: it is the colour
+                        scale = 128.0 if f.uv is not None else 255.0
+                        col.append([min(cc[0] / scale, 1.0), min(cc[1] / scale, 1.0), min(cc[2] / scale, 1.0), 1.0])
                         if t:
                             u, v = f.uv[i]
                             uv.append([(u - t["u0"]) / t["w"], (v - t["v0"]) / t["h"]])

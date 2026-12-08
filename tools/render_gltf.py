@@ -3,7 +3,8 @@
 view angles), honouring textures, vertex colours, alpha mask/blend and back-face culling.
 
     python tools/render_gltf.py out/Clock_Tower/Clock_Tower.gltf preview.png [--size 320] [--camera]
---camera renders one view from the origin looking down -z (for scenes in camera space)."""
+--camera renders one view from the origin looking down -z (for scenes in camera space), with
+--fov DEG (horizontal, default 60; the Royal Chapel's game camera is ~14, the Catacombs' ~67)."""
 import json
 import math
 import os
@@ -125,14 +126,17 @@ def main():
     camera = "--camera" in a
     if "--size" in a:
         size = int(a[a.index("--size") + 1])
-    src, dst = [x for x in a if not x.startswith("--") and not x.isdigit()][:2]
+    fov = 60.0
+    if "--fov" in a:
+        fov = float(a[a.index("--fov") + 1])
+    src, dst = [x for x in a if not x.startswith("--") and not x.replace(".", "").isdigit()][:2]
     tris = load(src)
     allp = np.concatenate([t["p"] for t in tris])
     lo, hi = allp.min(0), allp.max(0)
     center = (lo + hi) / 2
     radius = np.linalg.norm(hi - lo) / 2 or 1
     if camera:
-        f = size / 2 / math.tan(math.radians(30))
+        f = size / 2 / math.tan(math.radians(fov / 2))
         proj = lambda c: np.stack([size / 2 + f * c[:, 0] / -c[:, 2], size / 2 - f * c[:, 1] / -c[:, 2]], 1)
         out = render(tris, np.eye(4), proj, size)
     else:

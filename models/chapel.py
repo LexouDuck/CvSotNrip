@@ -103,11 +103,13 @@ def rip(files, opts):
            col=[(32,) * 3, (48,) * 3, (64,) * 3, (48,) * 3], two_sided=True)
     m.quad("doorway", [L(45, -62), L(0, -62), L(45, 62), L(0, 62)], door_uv, tpage=TPAGE, clut=5,
            col=[(80,) * 3, (48,) * 3, (160,) * 3, (48,) * 3], two_sided=True)
-    # strip of coloured light on the floor, from the doorway to the bottom of the screen
+    # strip of light on the floor, from the doorway to the bottom of the screen: a G4 whose far
+    # end is (64, 24, 72); the game sets the near end to (200, 24, 104) but then overwrites it
+    # with vertex 3's colour, still the grey 128 every prim starts with (LOW(r2) = LOW(r3))
     y_floor = 56 * k
     z_near = y_floor * GEOM_H / 194
     kn = z_near / GEOM_H
     m.quad("floor_light", [L(-8, 56), L(8, 56), np.array([-24 * kn, y_floor, z_near]),
                            np.array([24 * kn, y_floor, z_near])], None,
-           col=[(64, 24, 72), (64, 24, 72), (200, 24, 104), (200, 24, 104)], two_sided=True)
+           col=[(64, 24, 72), (64, 24, 72), (128, 128, 128), (128, 128, 128)], two_sided=True)
     return [(m, vb)]
