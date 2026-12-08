@@ -1,4 +1,4 @@
-from models import cavern, chapel, clock_tower, clouds, darkwing_wings, house, props, save_coffin, shaft_rings, spellbook
+from models import cavern, chapel, clock_tower, clouds, darkwing_wings, house, props, save_coffin, sealed_door, shaft_rings, spellbook
 
 REGISTRY = [
     ("Save_Coffin", save_coffin.rip),
@@ -9,6 +9,7 @@ REGISTRY = [
     ("Royal_Chapel_Clouds", clouds.rip),
     ("Background_House", house.rip),
     ("Castle_Door", props.castle_door),
+    ("Sealed_Door", sealed_door.rip),
     ("Coffin_Fake_Trio", props.boss_coffin),
     ("Catacombs_Cavern", cavern.rip),
     ("Shaft_Rings", shaft_rings.rip),
