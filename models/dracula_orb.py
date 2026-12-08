@@ -8,7 +8,7 @@ has it, textures included.
 
 The beast form gathers energy into an orb before throwing it:
 
-orb      an icosahedron, 12 SVECTORs (radius ~40) and 20 GT3s (the pointer table D_80182568),
+orb      an icosahedron, 12 SVECTORs (radius ~40; the same points as DRA's save crystal) and 20 GT3s (the pointer table D_80182568),
          every face with the same little triangle of picture (page 0x1A, palette 0x194, F_GAME2)
 streams  four ribbons, each 9 points (2 vertices, 24 apart) along a spiral that turns about Y
          by the stream's angle a and winds in from radius 0x70 to 0x12 as a grows; each stream is

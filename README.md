@@ -52,9 +52,18 @@ project's decompilation, and repeats the object's draw code in 3D instead of on 
 | `Azaghal_Sword` | `Azaghal_Sword` | `ST/RARE` (also `ST/RNO2`) | Azaghal's giant sword: two textured planes crossed along the blade, hanging from the hilt. RNO2's copy only comes out (as `Azaghal_Sword_RNO2`) if its pictures differ |
 | `Prologue_Vortex` | `Prologue_Vortex` | `ST/ST0` | the twisting tunnel behind Dracula's final form in the prologue (built in code: 16 rings of 16 points), depth-cued |
 
-The inverted castle's copies (`RTOP`, `RNO2`, `RDAI`...) use the same data turned upside down, so they
-aren't ripped separately. Not 3D, so not here: the castle drawbridge that rises in the intro
-(flat sprites turned in the screen plane) and Shaft's crystal ball (a sprite).
+The inverted castle's copies (`RTOP`, `RNO2`, `RDAI`, `RLIB`, `RBO3`...) use the same data turned
+upside down, so they aren't ripped separately. Not 3D, so not here: the castle drawbridge that rises
+in the intro (flat sprites turned in the screen plane) and Shaft's crystal ball (a sprite).
+
+Every other piece of code in the decompilation that projects points with the GTE was checked too.
+What it draws is single flat cards or effects built from scratch each frame, left out: the bell
+(DAI, flat), the 3D stage-name cards (NZ0, CHI), the lava surfaces (CAT, RCAT), Frozen Half's
+blizzard and Scylla's water blade (one spinning square each), the Armor Lord's and Plate Lord's
+death flames (a ring of fire sized each frame), the diamond tunnel of the Doppleganger rooms
+(BO4), Dracula's dematerializing background tiles (ST0), particles (Life Max Up, the Hellfire
+Beast's pillars, the Spectral Sword's ring of swords, which are sprites), and the Long Library's
+background layers (sprites placed by depth).
 
 ### Animations
 
