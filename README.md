@@ -32,7 +32,7 @@ project's decompilation, and repeats the object's draw code in 3D instead of on 
 | `Spellbook`, `Magic_Tome` | `Spellbook`, `Magic_Tome`, `Unused_Book` | `ST/LIB` | Long Library flying books: two hinged covers (parts `cover_left` / `cover_right`), closed at rest. `Unused_Book` is a third UV set the game never uses |
 | `Library_Bookcase` | `Library_Bookcase` | `ST/LIB` | the bookcase that spins round to open a passage |
 | `Clock_Tower` | `Clock_Tower`, `Clock_Tower_Prologue` | `ST/TOP`, `ST/ST0` | the background clock tower of the Castle Keep, and the shorter one in the prologue |
-| `Royal_Chapel_Hall` | `Royal_Chapel_Hall` | `ST/DAI` | the hall of stained-glass windows behind the Royal Chapel: windows, light beams, ceiling ribs, far doorway and the strip of light on the floor, as one scene |
+| `Royal_Chapel_Hall` | `Royal_Chapel_Hall` | `ST/DAI` | the hall of stained-glass windows behind the Royal Chapel: windows, the rays of light from the right-hand windows and the patches they cast on the floor, ceiling ribs, far doorway and the strip of light down the middle, as one scene. The rays are **rebuilt** (the game places them in screen space) |
 | `Royal_Chapel_Clouds` | `Royal_Chapel_Clouds` | `ST/DAI` | the cloud layers above and below the Royal Chapel's outdoor rooms (tile seamlessly sideways) |
 | `Background_House` | `House_A`, `House_B`, `House_Nightmare_A/B` | `ST/NO2`, `ST/DRE` | the 3D houses behind Olrox's Quarters and in Alucard's nightmare (two palette sets each) |
 | `Castle_Door` | `Castle_Door` | `ST/NO3` | a leaf of the castle's front door that slams shut in the intro |

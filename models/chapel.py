@@ -5,7 +5,9 @@ src/st/e_stained_glass.h). Two entities draw it with the GTE every frame:
 EntityStainedGlass: 12 window panels (glass_points, 416 x 384 units) turned 90 degrees
   about Y (y_vals) and lined up along both walls (params: x = +-256, depth z), tinted darker
   with distance (colors). The right-hand windows are drawn additively over a white backing
-  (palette PAL_FILL_WHITE) and each casts a beam of light (light_points, turned about Y and Z).
+  (palette PAL_FILL_WHITE) and each casts a patch of light on the floor (light_points, turned
+  about Y and Z). Between each of those windows and its patch the game adds a ray of light, a
+  quad it places in screen space, tinted purple to green: REBUILT in 3D here ('light_rays').
 EntityStainedGlassBackground: the ribs of the vaulted ceiling (bg_points, 384 x 128, at
   trans_vectors) each drawn as two mirrored halves with palettes faded towards the dark grey
   background (StainedGlassBlendPalette), plus the doorway at the far end and the strip of
@@ -75,8 +77,21 @@ def rip(files, opts):
                    col=[(cd, cd, cd)] * 2 + [(cd // 2, cd // 2, cd // 2)] * 2, two_sided=True)
             RL = rot_z(-1024) @ rot_y(yv)
             TL = np.array([96.0, 256.0, tz + 1024.0])
-            m.quad("light_beams", [RL @ p + TL for p in light], glass_uv, tpage=TPAGE, clut=PAL_GLASS_LIGHT,
+            beam = [RL @ p + TL for p in light]
+            m.quad("light_beams", beam, glass_uv, tpage=TPAGE, clut=PAL_GLASS_LIGHT,
                    col=col, blend="quarter", two_sided=True)
+            # the ray from the window to its patch of light (REBUILT: the game draws it in screen
+            # space): window corners 1, 0, 3 and the screen point halfway along the patch (x from
+            # its corners 0 and 2, y from 0 and 1), put back in 3D where the camera ray through
+            # that point meets the patch's plane. The glass UVs and PAL_FILL_WHITE make it the
+            # window's shape in white, tinted purple -> green -> black and added to the scene.
+            scr = [q[:2] / q[2] for q in beam]
+            sx, sy = (scr[0][0] + scr[2][0]) / 2, (scr[0][1] + scr[1][1]) / 2
+            ray = np.array([sx, sy, 1.0])
+            n = np.cross(beam[1] - beam[0], beam[2] - beam[0])
+            floor_pt = ray * (n @ beam[0]) / (n @ ray)
+            m.quad("light_rays", [pts[1], pts[0], pts[3], floor_pt], glass_uv, tpage=TPAGE, clut=PAL_FILL_WHITE,
+                   col=[(24, 8, 32), (24, 8, 32), (8, 24, 8), (0, 0, 0)], blend="add", two_sided=True)
         else:
             m.quad("windows_left", pts, glass_uv, tpage=TPAGE, clut=PAL_GLASS, col=col, two_sided=True)
 
