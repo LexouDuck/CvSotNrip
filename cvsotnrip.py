@@ -55,6 +55,10 @@ def rip(args):
             return 1
     only = {s.strip().lower() for s in args.only.split(",")} if args.only else None
     layout = load_layout(args.layout)
+    # --preview: one preview.glb per folder, of the folder's first model in the layout file
+    preview_of = {}
+    for name, sub in layout.items():
+        preview_of.setdefault(sub, name)
     os.makedirs(args.output, exist_ok=True)
     manifest = ["folder\tfile\tdescription\tparts\tfaces\ttextures"]
     t0 = time.time()
@@ -87,6 +91,9 @@ def rip(args):
                 export.write_obj(folder, r, comment=m.info)
             if not args.no_dae:
                 export.write_dae(folder, r)
+            if args.preview and preview_of.setdefault(sub, m.name) == m.name:
+                export.write_glb(os.path.join(folder, "preview.glb"), export.first_frame(r),
+                                 extras=dict(description=m.info))
             ntex = len({mm["slot"] for mm in materials.values() if mm["texture"] is not None})
             manifest.append(f"{sub}\t{m.name}\t{m.info}\t{len(m.parts)}\t{m.face_count()}\t{ntex}")
             extra = f" (also loaded {', '.join(dict.fromkeys(m.loaded))})" if m.loaded else ""
@@ -114,6 +121,10 @@ def main():
     ap.add_argument("--no-gltf", action="store_true")
     ap.add_argument("--no-dae", action="store_true")
     ap.add_argument("--no-obj", action="store_true")
+    ap.add_argument("--preview", action="store_true",
+                    help="also write a preview.glb in each folder (for The Models Resource): its first model "
+                         "in the layout file, textures inside, posed at the first frame of its first animation, "
+                         "without animations")
     ap.add_argument("--embed-textures", action="store_true",
                     help="put the PNGs inside the .bin instead of referencing the files next to it")
     ap.add_argument("--dump-vram", action="store_true", help="also save the rebuilt VRAM (debugging)")

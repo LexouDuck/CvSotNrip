@@ -1,14 +1,16 @@
 #!/usr/bin/env python3
-"""Dev tool: software-render a .gltf written by CvSotNrip to a PNG contact sheet (several
+"""Dev tool: software-render a .gltf (or .glb) written by CvSotNrip to a PNG contact sheet (several
 view angles), honouring textures, vertex colours, alpha mask/blend and back-face culling.
 
     python tools/render_gltf.py out/Clock_Tower/Clock_Tower.gltf preview.png [--size 320] [--camera]
 --camera renders one view from the origin looking down -z (for scenes in camera space), with
 --fov DEG (horizontal, default 60; the Royal Chapel's game camera is ~14, the Catacombs' ~67).
 --anim N --frames 0,10,20 [--yaw RAD] renders those frames (60 fps) of animation N side by side."""
+import io
 import json
 import math
 import os
+import struct
 import sys
 
 import numpy as np
@@ -27,9 +29,15 @@ def _q2m(q):
 
 def load(path, anim=None, frame=0):
     """Triangles of the model, posed at `frame` (at 60 fps) of animation number `anim`."""
-    gl = json.load(open(path))
     folder = os.path.dirname(path)
-    buf = open(os.path.join(folder, gl["buffers"][0]["uri"]), "rb").read()
+    if path.lower().endswith(".glb"):
+        raw = open(path, "rb").read()
+        jl = struct.unpack_from("<I", raw, 12)[0]
+        gl = json.loads(raw[20:20 + jl])
+        buf = raw[20 + jl + 8:]
+    else:
+        gl = json.load(open(path))
+        buf = open(os.path.join(folder, gl["buffers"][0]["uri"]), "rb").read()
 
     def acc(i):
         a = gl["accessors"][i]
@@ -60,7 +68,12 @@ def load(path, anim=None, frame=0):
     texs = []
     for t in gl.get("textures", []):
         img = gl["images"][t["source"]]
-        texs.append(np.asarray(Image.open(os.path.join(folder, img["uri"])).convert("RGBA")).astype(np.float32) / 255)
+        if "uri" in img:
+            src = os.path.join(folder, img["uri"])
+        else:
+            bv = gl["bufferViews"][img["bufferView"]]
+            src = io.BytesIO(buf[bv["byteOffset"]:bv["byteOffset"] + bv["byteLength"]])
+        texs.append(np.asarray(Image.open(src).convert("RGBA")).astype(np.float32) / 255)
     tris = []
     for ni, node in enumerate(gl["nodes"]):
         if "mesh" not in node:

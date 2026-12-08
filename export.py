@@ -14,6 +14,7 @@ double-sided materials (name ending in _2s).
 import io
 import json
 import os
+import struct
 from xml.sax.saxutils import escape
 
 import numpy as np
@@ -109,6 +110,71 @@ def write_textures(folder, model):
 def write_gltf(folder, model, extras=None, embed_textures=False):
     """<name>.gltf + <name>.bin. Textures are referenced as the PNGs write_textures writes
     next to them (The Models Resource wants them as separate files), unless embed_textures."""
+    gltf, data = _gltf_doc(model, extras, embed_textures)
+    gltf["buffers"][0]["uri"] = f"{model.name}.bin"
+    with open(os.path.join(folder, f"{model.name}.gltf"), "w", encoding="utf-8", newline="\n") as f:
+        json.dump(gltf, f, indent=1)
+    with open(os.path.join(folder, f"{model.name}.bin"), "wb") as f:
+        f.write(data)
+
+
+def write_glb(path, model, extras=None):
+    """Binary glTF with the textures inside."""
+    gltf, data = _gltf_doc(model, extras, True)
+    js = json.dumps(gltf, separators=(",", ":")).encode()
+    js += b" " * (-len(js) % 4)
+    with open(path, "wb") as f:
+        f.write(struct.pack("<III", 0x46546C67, 2, 12 + 8 + len(js) + 8 + len(data)))
+        f.write(struct.pack("<II", len(js), 0x4E4F534A))
+        f.write(js)
+        f.write(struct.pack("<II", len(data), 0x004E4942))
+        f.write(data)
+
+
+def first_frame(model):
+    """A copy of `model` (Ripped) posed at the first frame of its first clip, without clips:
+    node transforms and morph weights baked into the vertices, parts hidden then left out."""
+    clip = model.clips[0] if model.clips else None
+    objects = []
+    for oname, prims in model.objects:
+        t, r, sc, w = model.node_t(oname), np.eye(3), 1.0, None
+        if model.model and oname in model.model.hidden:
+            sc = 0.0
+        if clip is not None and oname in clip.tracks:
+            tt, q, s = _clip_trs(clip, oname)
+            t, r, sc = tt[0], _q2m(q[0]), (1.0 if s is None else float(s[0]))
+        if clip is not None and oname in clip.weights:
+            w = np.asarray(clip.weights[oname], float)[0]
+        if sc == 0.0:
+            continue
+        baked = []
+        for p in prims:
+            pos = p["pos"].astype(float)
+            if w is not None and p.get("targets"):
+                for wi, d in zip(w, p["targets"]):
+                    if wi:
+                        pos = pos + wi * d
+            pos = (pos * sc) @ r.T + t
+            nrm = p["nrm"].astype(float) @ r.T
+            if w is not None and p.get("targets"):          # the shape changed: recompute normals
+                tri = pos.reshape(-1, 3, 3)
+                n = np.cross(tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0])
+                n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-12)
+                nrm = np.repeat(n, 3, axis=0)
+            q = dict(p, pos=pos.astype(np.float32), nrm=nrm.astype(np.float32), targets=[])
+            baked.append(q)
+        objects.append((oname, baked))
+    return Ripped(model.name, model.materials, objects)
+
+
+def _q2m(q):
+    x, y, z, w = q
+    return np.array([[1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w)],
+                     [2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w)],
+                     [2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)]])
+
+
+def _gltf_doc(model, extras=None, embed_textures=False):
     buf = _Buf()
     mat_index, materials, images, textures, img_of_slot = {}, [], [], [], {}
     for k in _sorted_keys(model):
@@ -193,11 +259,10 @@ def write_gltf(folder, model, extras=None, embed_textures=False):
         animations.append(dict(name=clip.name, samplers=samplers, channels=channels))
     while len(buf.data) % 4:
         buf.data.append(0)
-    bin_name = f"{model.name}.bin"
     gltf = dict(asset=dict(version="2.0", generator=GENERATOR), scene=0,
                 scenes=[dict(name=model.name, nodes=[0])], nodes=nodes, meshes=meshes,
                 materials=materials, bufferViews=buf.views, accessors=buf.accessors,
-                buffers=[dict(byteLength=len(buf.data), uri=bin_name)], extensionsUsed=[UNLIT])
+                buffers=[dict(byteLength=len(buf.data))], extensionsUsed=[UNLIT])
     if animations:
         gltf["animations"] = animations
     if images:
@@ -205,10 +270,7 @@ def write_gltf(folder, model, extras=None, embed_textures=False):
                     samplers=[dict(magFilter=9728, minFilter=9728, wrapS=33071, wrapT=33071)])
     if extras:
         gltf["asset"]["extras"] = extras
-    with open(os.path.join(folder, f"{model.name}.gltf"), "w", encoding="utf-8", newline="\n") as f:
-        json.dump(gltf, f, indent=1)
-    with open(os.path.join(folder, bin_name), "wb") as f:
-        f.write(buf.data)
+    return gltf, bytes(buf.data)
 
 
 def write_obj(folder, model, comment=""):

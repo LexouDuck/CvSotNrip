@@ -104,6 +104,7 @@ roughly 10 MB zipped). `.chd` / `.pbp` images must be converted to `.bin/.cue` f
 | `--only LIST` | only these models / folders |
 | `--layout FILE` | which folder each model goes to (default `output_layout.tsv`; `none` = the automatic folders) |
 | `--no-gltf`, `--no-dae`, `--no-obj` | skip those formats |
+| `--preview` | also write a `preview.glb` in each folder (see below) |
 | `--embed-textures` | put the PNGs inside the `.bin` instead of next to it |
 | `--dump-vram` | also save the rebuilt VRAM next to each model (to check textures) |
 | `--debug` | stop with a traceback on the first error instead of skipping that model |
@@ -127,6 +128,11 @@ sotn_models/
   ENEMY/DarkwingBat_Wings/  ENEMY/MagicTome/  ENEMY/Shaft_Rings/  ENEMY/Spellbook/  ENEMY/UnusedBook/
   OBJECT/CastleGate/  OBJECT/Coffin_FakeTrio/  OBJECT/Library_Bookcase/  OBJECT/SealedDoor/
 ```
+
+With `--preview`, each folder also gets a `preview.glb` for The Models Resource's 3D viewer: the
+folder's first model in the layout file (so `House_A` for `BG/House`, `Save_Coffin` for
+`BG/Save_Coffin`; reorder the lines to pick another), with its textures inside, posed at the
+first frame of its first animation (morph targets and hidden parts included), and no animations.
 
 Edit the file to move things around (`--layout other.tsv` to use another one). A model the file
 doesn't list goes to its automatic folder (the first column of the table above), and the console
@@ -179,7 +185,7 @@ their first frame.
 | `export.py` | glTF+bin / OBJ+MTL / DAE writers (adapted from FF9rip's static exporter) |
 | `models/*.py` | one extractor per object, each documented with the sotn-decomp source it follows |
 | `tools/pack_game_files.py` | copies the files CvSotNrip needs off a disc image into a small zip |
-| `tools/render_gltf.py` | software renderer for checking exports (`--camera --fov 14.25` shows `Royal_Chapel_Hall` as the game does, `--camera --fov 67.4` `Catacombs_Cavern`; `--anim N --frames 0,30,60` renders frames of a clip) |
+| `tools/render_gltf.py` | software renderer for checking exports (`.gltf` or `.glb`) (`--camera --fov 14.25` shows `Royal_Chapel_Hall` as the game does, `--camera --fov 67.4` `Catacombs_Cavern`; `--anim N --frames 0,30,60` renders frames of a clip) |
 
 ## Credits
 
