@@ -1,6 +1,7 @@
 # Where each model goes: model name <TAB> folder under the output directory.
 # Models not listed go to their automatic folder (python cvsotnrip.py ... --layout none uses only those).
 # Lines starting with # are comments.
+Castle_Keep_Clouds	BG/CastleKeep_Clouds
 Catacombs_Cavern	BG/Catacombs_Cavern
 Catacombs_Cavern_Ice	BG/Catacombs_Cavern_Ice
 Clock_Tower	BG/ClockTower

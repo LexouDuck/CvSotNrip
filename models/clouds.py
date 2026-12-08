@@ -52,3 +52,54 @@ def rip(files, opts):
                 m.quad(f"layer{layer}", pts, uvs[cell], tpage=TPAGE, clut=PAL_CLOUDS,
                        col=[near, near, far, far], two_sided=True)
     return [(m, vb)]
+
+
+# --- Castle Keep (ST/TOP; sotn-decomp src/st/e_clouds_keep.h) --------------------------------
+KEEP_SEG = 0x80181BFC               # TOP e_clouds data
+KEEP_UVALS = KEEP_SEG               # s16[36]: 9 pictures x 4 (u | v << 8), picture 0 unused
+KEEP_VECS = KEEP_SEG + 0x48         # SVECTOR x 4: a tile 256 wide, 224 deep
+KEEP_DATA = KEEP_SEG + 0xE8         # cloudData[2]: u8* pattern, s16 y, s16 priority
+
+
+def keep(files, opts):
+    """Castle Keep's sky: two layers of 8 x 8 tiles 256 x 224, starting 0x240 in front of the
+    camera; the sparse layer (pictures 5-8, palettes 0x48/0x49) 320 above the camera, the dense
+    sea of clouds (pictures 1-4, palettes 0x4A/0x4B) 320 below. The game flickers each pair of
+    palettes every frame; the first of each is used. Drawn half-transparent (page 0xF, abr 0) and
+    tinted from (240, 240, 240) near down to about (58, 36, 86) at the far end; tints above 128
+    brighten the texture in game, the export clamps them to 1.0. The vertical scroll term
+    ((0x340 - room scroll y) >> 3) the game adds to both layers is left out."""
+    if not files.exists("ST/TOP/TOP.BIN"):
+        return []
+    vb = VramBuilder(files)
+    vb.init_game()
+    ovl = vb.load_stage("ST", "TOP", **opts.get("TOP", {}))
+    vb.finish()
+    m = Model("Castle_Keep_Clouds", "Castle_Keep_Clouds",
+              "Castle Keep cloud layers (camera space, camera at the origin)")
+    vec = [tuple(v) for v in ovl.svectors(KEEP_VECS, 4)]
+    uvs = []
+    for i in range(9):
+        w = [ovl.u16(KEEP_UVALS + 8 * i + 2 * k) for k in range(4)]
+        uvs.append([(x & 0xFF, x >> 8) for x in w])
+
+    def tint(d):
+        return tuple(max(0, min(255, (0xF0000 - d * k) >> 12)) for k in (0x1DB, 0x200, 0x192))
+
+    for layer in range(2):
+        pattern = ovl.u32(KEEP_DATA + 8 * layer)
+        y = ovl.s16(KEEP_DATA + 8 * layer + 4)
+        for row in range(8):
+            d = row * 0xE0
+            z = d + 0x240
+            near, far = tint(d), tint(d + 0xE0)
+            for k in range(-4, 4):
+                cell = ovl.u8(pattern + row * 8 + (k & 7))
+                if not cell:
+                    continue
+                x = k * 0x100
+                pts = [(x + vx, y + vy, z + vz) for vx, vy, vz in vec]
+                clut = 0x4A if cell < 5 else 0x48
+                m.quad(f"layer{layer}", pts, uvs[cell], tpage=TPAGE, clut=clut,
+                       col=[near, near, far, far], blend="half", two_sided=True)
+    return [(m, vb)]

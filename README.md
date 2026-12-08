@@ -34,6 +34,7 @@ project's decompilation, and repeats the object's draw code in 3D instead of on 
 | `Clock_Tower` | `Clock_Tower`, `Clock_Tower_Prologue` | `ST/TOP`, `ST/ST0` | the background clock tower of the Castle Keep, and the shorter one in the prologue |
 | `Royal_Chapel_Hall` | `Royal_Chapel_Hall` | `ST/DAI` | the hall of stained-glass windows behind the Royal Chapel: windows, the rays of light from the right-hand windows and the patches they cast on the floor, ceiling ribs, far doorway and the strip of light down the middle, as one scene. The rays are **rebuilt** (the game places them in screen space) |
 | `Royal_Chapel_Clouds` | `Royal_Chapel_Clouds` | `ST/DAI` | the cloud layers above and below the Royal Chapel's outdoor rooms (tile seamlessly sideways) |
+| `Castle_Keep_Clouds` | `Castle_Keep_Clouds` | `ST/TOP` | the Castle Keep's sky: sparse clouds above, a sea of clouds below (tile seamlessly sideways) |
 | `Background_House` | `House_A`, `House_B`, `House_Nightmare_A/B` | `ST/NO2`, `ST/DRE` | the 3D houses behind Olrox's Quarters and in Alucard's nightmare (two palette sets each) |
 | `Castle_Door` | `Castle_Door` | `ST/NO3` | a leaf of the castle's front door that slams shut in the intro |
 | `Sealed_Door` | `Sealed_Door` | `ST/NO0` | a magically sealed door (Jewel of Open) with its glow. **Rebuilt**: the game draws it as flat strips sized by sine and cosine, not with the GTE; CvSotNrip builds the 3D door those strips are a projection of (see `models/sealed_door.py`) |
@@ -143,7 +144,7 @@ says so.
 * **Axes and units:** the game's GTE space (x right, y down, z away from the camera) becomes Y-up,
   right-handed: (x, y, z) → (x, −y, −z). 1 game unit = 1 cm, so the save coffin is ~1 m tall.
   Objects are exported in their own model space, except the backgrounds the game builds in front
-  of its camera (`Royal_Chapel_Hall`, `Royal_Chapel_Clouds`, `Catacombs_Cavern`): those are in
+  of its camera (`Royal_Chapel_Hall`, `Royal_Chapel_Clouds`, `Castle_Keep_Clouds`, `Catacombs_Cavern`): those are in
   camera space, with the game's camera at the origin looking down −Z.
 * **Winding / culling:** where the game culls back faces (NCLIP) the export is single-sided.
   Where it draws every face sorted by depth instead, the materials are double-sided

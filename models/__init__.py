@@ -7,6 +7,7 @@ REGISTRY = [
     ("Clock_Tower", clock_tower.rip),
     ("Royal_Chapel_Hall", chapel.rip),
     ("Royal_Chapel_Clouds", clouds.rip),
+    ("Castle_Keep_Clouds", clouds.keep),
     ("Background_House", house.rip),
     ("Castle_Door", props.castle_door),
     ("Sealed_Door", sealed_door.rip),
