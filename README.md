@@ -65,7 +65,14 @@ Replayed from the game's own code, at 60 frames a second:
 
 The glTF has every clip as a separate animation. The DAE has the clips that move whole parts
 one after another on one timeline, each also given as an `<animation_clip>` (start/end
-times). Clips that bend meshes (morph targets: the wings, the shatter, the failed save's
+times).
+
+Which programs read the DAE animations (tested): **Blender 4.3 and 4.4** import them, one
+action per part holding all the clips back to back, at Blender's frame rate (the clips' timing
+is kept). **Blender 4.2 LTS** imports no COLLADA animation at all, not even from DAE files it
+exported itself. **Blender 5.0 and later** have no COLLADA importer any more. In any of them
+the `.gltf` is the better choice: every clip becomes a named action (and morph clips become
+shape-key animations). Clips that bend meshes (morph targets: the wings, the shatter, the failed save's
 morph) are glTF-only, since Blender's COLLADA importer ignores `<morph>`; there the DAE has the
 rest pose. The OBJ is always the rest pose. A part that only shows during an animation (the
 crystal in `Save_Coffin_Sequence`) has scale 0 at rest and is left out of the OBJ. The game
