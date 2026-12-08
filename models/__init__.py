@@ -1,0 +1,13 @@
+from models import cavern, chapel, clock_tower, house, props, save_coffin, spellbook
+
+REGISTRY = [
+    ("Save_Coffin", save_coffin.rip),
+    ("Spellbook", spellbook.rip),
+    ("Library_Bookcase", props.library_bookcase),
+    ("Clock_Tower", clock_tower.rip),
+    ("Royal_Chapel_Hall", chapel.rip),
+    ("Background_House", house.rip),
+    ("Castle_Door", props.castle_door),
+    ("Coffin_Fake_Trio", props.boss_coffin),
+    ("Catacombs_Cavern", cavern.rip),
+]

@@ -1,0 +1,127 @@
+# CvSotNrip — 3D model ripper for Castlevania: Symphony of the Night (PS1)
+
+Rips the 3D models of the PlayStation version of *Castlevania: Symphony of the Night*
+(US release, SLUS-00067) into ready-to-upload folders, one per model, each containing
+
+| file | contents |
+|---|---|
+| `<name>.gltf` + `<name>.bin` | glTF 2.0, one node per part, unlit materials, vertex colours |
+| `<name>.dae` | COLLADA 1.4.1 |
+| `<name>.obj` / `.mtl` | Wavefront OBJ (vertex colours as `v x y z r g b`) |
+| `<name>_texNN.png` | textures, shared by all three formats |
+
+and a `manifest.tsv` listing every model (folder, name, description, part / polygon / texture counts).
+
+The glTF references its textures as the PNG files beside it rather than containing them,
+since The Models Resource wants textures as separate files. Keep the PNGs next to the
+`.gltf`/`.bin` when moving them. `--embed-textures` puts them inside the `.bin` instead.
+
+No GUI and no Blender needed: plain Python 3.9+ with `numpy` and `Pillow`.
+
+## What it rips
+
+SotN is a 2D game. Its few 3D objects are hand-written vertex tables and little draw routines
+inside the code overlays, each drawn through the GTE in its own way. There is no common
+model format. CvSotNrip has one extractor per object. Each reads that object's data from your
+disc at offsets worked out from the [sotn-decomp](https://github.com/Xeeynamo/sotn-decomp)
+project's decompilation, and repeats the object's draw code in 3D instead of on screen.
+
+| folder | models | from | notes |
+|---|---|---|---|
+| `Save_Coffin` | `Save_Coffin`, `Save_Crystal` (+ `_B`) | `DRA.BIN` | the coffin that closes around Alucard when saving, and the crystal it forms from. `_B`: the palette used once, in the Underground Caverns room before the Succubus |
+| `Spellbook`, `Magic_Tome` | `Spellbook`, `Magic_Tome`, `Unused_Book` | `ST/LIB` | Long Library flying books: two hinged covers (parts `cover_left` / `cover_right`), exported closed. `Unused_Book` is a third UV set the game never uses |
+| `Library_Bookcase` | `Library_Bookcase` | `ST/LIB` | the bookcase that spins round to open a passage |
+| `Clock_Tower` | `Clock_Tower`, `Clock_Tower_Prologue` | `ST/TOP`, `ST/ST0` | the background clock tower of the Castle Keep, and the shorter one in the prologue |
+| `Royal_Chapel_Hall` | `Royal_Chapel_Hall` | `ST/DAI` | the hall of stained-glass windows behind the Royal Chapel: windows, light beams, ceiling ribs, far doorway and the strip of light on the floor, as one scene |
+| `Background_House` | `House_A`, `House_B`, `House_Nightmare_A/B` | `ST/NO2`, `ST/DRE` | the 3D houses behind Olrox's Quarters and in Alucard's nightmare (two palette sets each) |
+| `Castle_Door` | `Castle_Door` | `ST/NO3` | a leaf of the castle's front door that slams shut in the intro |
+| `Coffin_Fake_Trio` | `Coffin_Fake_Trio` | `BOSS/RBO0` | the coffin the fake Trevor, Grant and Sypha come out of (parts `door_left`, `door_right`, `body`) |
+| `Catacombs_Cavern` | `Catacombs_Cavern` | `ST/CAT` | the sloped cave walls behind the lava in the Catacombs (tiles seamlessly sideways) |
+
+The inverted castle's copies (`RTOP`, `RNO2`, `RDAI`...) use the same data turned upside down, so they
+aren't ripped separately.
+
+## Install
+
+```
+pip install numpy pillow
+```
+
+## Usage
+
+```
+python cvsotnrip.py "Castlevania - Symphony of the Night (USA) (Track 1).bin" -o sotn_models
+python cvsotnrip.py game.cue -o sotn_models
+python cvsotnrip.py game.cue -o out --only Spellbook,Clock_Tower     # model or folder names
+python cvsotnrip.py sotn_files.zip -o out     # zip made by tools/pack_game_files.py
+python cvsotnrip.py extracted/ -o out         # folder with DRA.BIN, BIN/F_GAME.BIN, ST/LIB/LIB.BIN...
+```
+
+Inputs can be `.cue`, raw `.bin` (2352-byte sectors), `.iso`, `.bin.ecm`, a folder of files copied
+off the disc, or the zip from `tools/pack_game_files.py` (only the ~70 files CvSotNrip reads,
+roughly 10 MB zipped). `.chd` / `.pbp` images must be converted to `.bin/.cue` first (`chdman extractcd`).
+
+| option | effect |
+|---|---|
+| `--only LIST` | only these models / folders |
+| `--no-gltf`, `--no-dae`, `--no-obj` | skip those formats |
+| `--embed-textures` | put the PNGs inside the `.bin` instead of next to it |
+| `--dump-vram` | also save the rebuilt VRAM next to each model (to check textures) |
+| `--debug` | stop with a traceback on the first error instead of skipping that model |
+
+Each file read is compared with the US release's SHA-1 (from sotn-decomp). Other releases
+(Japanese, European, Greatest Hits revisions...) are reported, and their models will very likely
+come out wrong, since the data sits at other offsets there.
+
+## Conventions
+
+* **Axes and units:** the game's GTE space (x right, y down, z away from the camera) becomes Y-up,
+  right-handed: (x, y, z) → (x, −y, −z). 1 game unit = 1 cm, so the save coffin is ~1 m tall.
+  Objects are exported in their own model space, except the backgrounds the game builds in front
+  of its camera (`Royal_Chapel_Hall`, `Catacombs_Cavern`): those are in camera space, with the
+  game's camera at the origin looking down −Z.
+* **Winding / culling:** where the game culls back faces (NCLIP) the export is single-sided.
+  Where it draws every face sorted by depth instead, the materials are double-sided
+  (material names ending in `_2s`).
+* **Colours:** the PS1 multiplies textures by vertex colours where 128 = unchanged. Exported
+  vertex colours are that value / 128, so most models have plain white ones (left out of the glTF).
+* **Transparency:** semi-transparent polygons get blended materials named after the PS1 mode
+  (`tex03_add`, `_half`, `_sub`, `_quarter`), approximated in glTF/OBJ/DAE with an alpha value.
+  Palette colour 0 (0x0000) is see-through, as on the console.
+* **Textures:** one PNG per (texture page, palette) pair, cropped to the texels the model uses.
+
+## How textures are found
+
+The textures are rebuilt from scratch, as the game loads them (sotn-decomp `cd.c`, `4AEA4.c`, `4A538.c`):
+
+1. `BIN/F_GAME.BIN` → VRAM x 0x200–0x3FF, y 0x100–0x1FF (shared graphics), plus its palette strip
+2. `F_<stage>.BIN` → VRAM x 0x200–0x3FF, y 0–0xFF (the stage's tiles), plus its palette strip
+3. the stage overlay's graphics banks (`gfxBanks[]`, mostly compressed with SotN's nibble RLE)
+4. palette definitions (DRA's and the stage's `cluts[]`) → the 0x300 palettes in `g_Clut`
+
+A primitive's palette number n is colours `g_Clut[16 n …]`. If a model's texels or palette are
+still empty after the stage's defaults, CvSotNrip loads the graphics bank / palette definition of
+that stage that provides them, as the room showing the model would, and the console output says
+which (`also loaded gfxBanks[3]`). Animated palettes (glows, colour cycling, fades) are taken at
+their first frame.
+
+## Files
+
+| file | |
+|---|---|
+| `cvsotnrip.py` | command line |
+| `gamefiles.py` | disc image / folder / zip access, US release checksums |
+| `ecm.py` | `.ecm` decoder (from FF9rip) |
+| `psx.py` | VRAM, texture page decoding, GTE rotation matrices |
+| `sotngfx.py` | SotN decompression, VRAM and palette rebuild |
+| `model.py` | polygons → per-material triangle lists and cropped textures |
+| `export.py` | glTF+bin / OBJ+MTL / DAE writers (adapted from FF9rip's static exporter) |
+| `models/*.py` | one extractor per object, each documented with the sotn-decomp source it follows |
+| `tools/pack_game_files.py` | copies the files CvSotNrip needs off a disc image into a small zip |
+| `tools/render_gltf.py` | software renderer for checking exports (`--camera` for the backgrounds) |
+
+## Credits
+
+All knowledge of the game's code and data comes from the
+[sotn-decomp](https://github.com/Xeeynamo/sotn-decomp) contributors' decompilation.
+Disc / ECM reading and the exporters come from [FF9rip](https://github.com/LexouDuck/FF9rip).
