@@ -1,4 +1,4 @@
-from models import cavern, chapel, clock_tower, clouds, darkwing_wings, death_sky, dracula_orb, frozen_shade, giant_cross, house, outer_wall_brick, props, save_coffin, sealed_door, shaft_rings, spellbook, sword_familiar
+from models import cavern, chapel, clock_tower, clouds, darkwing_wings, death_sky, dracula_orb, frozen_shade, giant_cross, house, outer_wall_brick, props, save_coffin, sealed_door, shaft_rings, spellbook, sword_familiar, vortex
 
 REGISTRY = [
     ("Save_Coffin", save_coffin.rip),
@@ -6,6 +6,7 @@ REGISTRY = [
     ("Library_Bookcase", props.library_bookcase),
     ("Clock_Tower", clock_tower.rip),
     ("Unused_Orb", dracula_orb.rip),
+    ("Prologue_Vortex", vortex.rip),
     ("Royal_Chapel_Hall", chapel.rip),
     ("Royal_Chapel_Clouds", clouds.rip),
     ("Castle_Keep_Clouds", clouds.keep),
