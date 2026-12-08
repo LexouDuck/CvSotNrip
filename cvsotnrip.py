@@ -54,7 +54,7 @@ def rip(args):
             if only and m.name.lower() not in only and key.lower() not in only and m.folder.lower() not in only:
                 continue
             materials, objects = modelmod.build(m, vb)
-            r = export.Ripped(m.name, materials, objects)
+            r = export.Ripped(m.name, materials, objects, m)
             folder = os.path.join(args.output, m.folder)
             os.makedirs(folder, exist_ok=True)
             export.write_textures(folder, r)

@@ -19,16 +19,38 @@ from xml.sax.saxutils import escape
 import numpy as np
 from PIL import Image
 
+from model import quat, rot_to_export, to_export
+
 BLEND_ALPHA = {"half": 0.5, "add": 0.5, "sub": 0.5, "quarter": 0.25}
 UNLIT = "KHR_materials_unlit"
 GENERATOR = "CvSotNrip"
 
 
 class Ripped:
-    """What the writers need: name, materials {key: dict}, objects [(part, prims)]."""
+    """What the writers need: name, materials {key: dict}, objects [(part, prims)], and the
+    Model itself for the parts' pivots and the animation clips."""
 
-    def __init__(self, name, materials, objects):
+    def __init__(self, name, materials, objects, model=None):
         self.name, self.materials, self.objects = name, materials, objects
+        self.model = model
+
+    def node_t(self, part):
+        return to_export(self.model.pivot(part)) if self.model else np.zeros(3)
+
+    @property
+    def clips(self):
+        return self.model.clips if self.model else []
+
+
+def _clip_trs(clip, part):
+    """Export-space (translations (N,3), quaternions (N,4) xyzw, scales (N,) or None)."""
+    tr = clip.tracks[part]
+    t = to_export(tr["t"])
+    q = np.array([quat(rot_to_export(r)) for r in tr["r"]])
+    for i in range(1, len(q)):          # keep neighbouring keys on the same hemisphere
+        if np.dot(q[i], q[i - 1]) < 0:
+            q[i] = -q[i]
+    return t, q, tr["s"]
 
 
 class _Buf:
@@ -116,6 +138,7 @@ def write_gltf(folder, model, extras=None, embed_textures=False):
 
     nodes = [dict(name=model.name, children=[])]
     meshes = []
+    node_of = {}
     for oname, prims in model.objects:
         if not prims:
             continue
@@ -127,11 +150,45 @@ def write_gltf(folder, model, extras=None, embed_textures=False):
                 attrs["COLOR_0"] = buf.accessor(p["col"], 5126, "VEC4", 34962)
             if model.materials[p["material"]]["texture"] is not None:
                 attrs["TEXCOORD_0"] = buf.accessor(p["uv"], 5126, "VEC2", 34962)
-            gprims.append(dict(attributes=attrs, material=mat_index[p["material"]],
-                               indices=buf.accessor(p["tris"].reshape(-1), 5125, "SCALAR", 34963)))
-        meshes.append(dict(name=oname, primitives=gprims))
-        nodes.append(dict(name=oname, mesh=len(meshes) - 1))
+            gp = dict(attributes=attrs, material=mat_index[p["material"]],
+                      indices=buf.accessor(p["tris"].reshape(-1), 5125, "SCALAR", 34963))
+            if p.get("targets"):
+                gp["targets"] = [dict(POSITION=buf.accessor(d, 5126, "VEC3", 34962, True)) for d in p["targets"]]
+            gprims.append(gp)
+        mesh = dict(name=oname, primitives=gprims)
+        nt = len(prims[0].get("targets") or [])
+        if nt:
+            mesh["weights"] = [0.0] * nt
+        meshes.append(mesh)
+        node = dict(name=oname, mesh=len(meshes) - 1)
+        t = model.node_t(oname)
+        if np.any(t):
+            node["translation"] = [float(x) for x in t]
+        nodes.append(node)
+        node_of[oname] = len(nodes) - 1
         nodes[0]["children"].append(len(nodes) - 1)
+    animations = []
+    for clip in model.clips:
+        times = buf.accessor(np.arange(clip.frames, dtype=np.float32) / clip.fps, 5126, "SCALAR", None, True)
+        samplers, channels = [], []
+
+        def chan(node, path, data, typ, interp="LINEAR"):
+            samplers.append(dict(input=times, output=buf.accessor(np.asarray(data, np.float32), 5126, typ),
+                                 interpolation=interp))
+            channels.append(dict(sampler=len(samplers) - 1, target=dict(node=node, path=path)))
+
+        for part in clip.tracks:
+            if part not in node_of:
+                continue
+            t, q, sc = _clip_trs(clip, part)
+            chan(node_of[part], "translation", t, "VEC3")
+            chan(node_of[part], "rotation", q, "VEC4")
+            if sc is not None:
+                chan(node_of[part], "scale", np.repeat(sc[:, None], 3, 1), "VEC3", "STEP")
+        for part, w in clip.weights.items():
+            if part in node_of:
+                chan(node_of[part], "weights", np.asarray(w, np.float32).reshape(-1), "SCALAR")
+        animations.append(dict(name=clip.name, samplers=samplers, channels=channels))
     while len(buf.data) % 4:
         buf.data.append(0)
     bin_name = f"{model.name}.bin"
@@ -139,6 +196,8 @@ def write_gltf(folder, model, extras=None, embed_textures=False):
                 scenes=[dict(name=model.name, nodes=[0])], nodes=nodes, meshes=meshes,
                 materials=materials, bufferViews=buf.views, accessors=buf.accessors,
                 buffers=[dict(byteLength=len(buf.data), uri=bin_name)], extensionsUsed=[UNLIT])
+    if animations:
+        gltf["animations"] = animations
     if images:
         gltf.update(images=images, textures=textures,
                     samplers=[dict(magFilter=9728, minFilter=9728, wrapS=33071, wrapT=33071)])
@@ -161,8 +220,9 @@ def write_obj(folder, model, comment=""):
         if not prims:
             continue
         L.append(f"o {oname}")
+        node_t = model.node_t(oname)
         for p in prims:
-            for q, c in zip(p["pos"], p["col"]):
+            for q, c in zip(p["pos"] + node_t, p["col"]):
                 L.append(f"v {q[0]:.5f} {q[1]:.5f} {q[2]:.5f} {c[0]:.4f} {c[1]:.4f} {c[2]:.4f}")
             for uv in p["uv"]:
                 L.append(f"vt {uv[0]:.6f} {1.0 - uv[1]:.6f}")
@@ -255,16 +315,81 @@ def write_dae(folder, model):
             base += len(p["pos"])
         X.append("</mesh></geometry>")
         used = sorted({p["material"] for p in prims}, key=lambda k: model.materials[k]["name"])
-        nodes.append(f'<node id="{gid}_node" name="{oname}" type="NODE"><instance_geometry url="#{gid}">'
+        rest = np.eye(4)
+        rest[:3, 3] = model.node_t(oname)
+        nodes.append(f'<node id="{gid}_node" name="{oname}" type="NODE"><matrix sid="transform">{_fl(rest)}</matrix>'
+                     f'<instance_geometry url="#{gid}">'
                      "<bind_material><technique_common>"
                      + "".join(f'<instance_material symbol="{model.materials[k]["name"]}" target="#{mid[k]}">'
                                '<bind_vertex_input semantic="UVMap" input_semantic="TEXCOORD" input_set="0"/>'
                                "</instance_material>" for k in used)
                      + "</technique_common></bind_material></instance_geometry></node>")
     X.append("</library_geometries>")
+    X += _dae_animations(model)
     X.append(f'<library_visual_scenes><visual_scene id="{name}_scene" name="{name}">'
              f'<node id="{name}_root" name="{name}" type="NODE">' + "".join(nodes) + "</node>"
              f'</visual_scene></library_visual_scenes><scene><instance_visual_scene url="#{name}_scene"/></scene>')
     X.append("</COLLADA>")
     with open(os.path.join(folder, f"{name}.dae"), "w", encoding="utf-8", newline="\n") as f:
         f.write("\n".join(X) + "\n")
+
+
+def _dae_animations(model):
+    """Node animations (sampled matrices), every clip one after the other on one timeline, each
+    also given as an <animation_clip>. Morph-target animation has no counterpart here (Blender's
+    COLLADA importer ignores <morph>): it is only in the glTF."""
+    clips = [c for c in model.clips if c.tracks]
+    if not clips:
+        return []
+    name = model.name
+    parts = [p for p, _ in model.objects if any(p in c.tracks for c in clips)]
+    gap = 1.0 / 60
+    spans, start = [], 0.0
+    for c in clips:
+        end = start + (c.frames - 1) / c.fps
+        spans.append((c, start, end))
+        start = end + gap
+    X = ["<library_animations>"]
+    for part in parts:
+        aid = f"{name}_{part}_anim"
+        times, mats, interp = [], [], []
+        for c, st, _en in spans:
+            if part in c.tracks:
+                t, q, sc = _clip_trs(c, part)
+            else:
+                n = c.frames
+                t, q, sc = np.tile(model.node_t(part), (n, 1)), np.tile([0, 0, 0, 1.0], (n, 1)), None
+            for i in range(c.frames):
+                m = np.eye(4)
+                x, y, z, w = q[i]
+                m[:3, :3] = [[1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w)],
+                             [2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w)],
+                             [2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)]]
+                if sc is not None:
+                    m[:3, :3] *= sc[i]
+                m[:3, 3] = t[i]
+                times.append(st + i / c.fps)
+                mats.append(m)
+                interp.append("STEP" if sc is not None else "LINEAR")
+        n = len(times)
+        X.append(f'<animation id="{aid}">'
+                 f'<source id="{aid}_in"><float_array id="{aid}_in_a" count="{n}">{_fl(times)}</float_array>'
+                 f'<technique_common><accessor source="#{aid}_in_a" count="{n}" stride="1">'
+                 '<param name="TIME" type="float"/></accessor></technique_common></source>'
+                 f'<source id="{aid}_out"><float_array id="{aid}_out_a" count="{16 * n}">{_fl(np.array(mats))}</float_array>'
+                 f'<technique_common><accessor source="#{aid}_out_a" count="{n}" stride="16">'
+                 '<param name="TRANSFORM" type="float4x4"/></accessor></technique_common></source>'
+                 f'<source id="{aid}_interp"><Name_array id="{aid}_interp_a" count="{n}">{" ".join(interp)}</Name_array>'
+                 f'<technique_common><accessor source="#{aid}_interp_a" count="{n}" stride="1">'
+                 '<param name="INTERPOLATION" type="name"/></accessor></technique_common></source>'
+                 f'<sampler id="{aid}_s"><input semantic="INPUT" source="#{aid}_in"/>'
+                 f'<input semantic="OUTPUT" source="#{aid}_out"/>'
+                 f'<input semantic="INTERPOLATION" source="#{aid}_interp"/></sampler>'
+                 f'<channel source="#{aid}_s" target="{name}_{part}_node/transform"/></animation>')
+    X.append("</library_animations><library_animation_clips>")
+    for i, (c, st, en) in enumerate(spans):
+        X.append(f'<animation_clip id="{name}_clip{i:02d}" name="{escape(c.name)}" start="{st:.6g}" end="{en:.6g}">'
+                 + "".join(f'<instance_animation url="#{name}_{p}_anim"/>' for p in parts)
+                 + "</animation_clip>")
+    X.append("</library_animation_clips>")
+    return X

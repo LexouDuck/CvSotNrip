@@ -7,6 +7,11 @@ are Y-up and right-handed: (x, y, z) -> (x, -y, -z) * SCALE, a 180-degree turn a
 the game's camera (at the origin looking down +z, screen y down) becomes a camera looking
 down -Z with Y up and sees the same picture. The PS1 treats polygons that are clockwise on
 screen as front faces, glTF the counter-clockwise ones, so every face's winding is reversed.
+
+Animation: each part is a node placed at its pivot (game coordinates), its polygons stored
+relative to that pivot. A Clip gives, per frame, a part's node position, rotation (3x3, game
+axes) and scale (0 hides a part, for swapping one mesh for another), and/or the weights of the
+part's morph targets (Face.targets: other positions for the same vertices).
 """
 import math
 
@@ -15,13 +20,61 @@ import numpy as np
 from psx import decode_page
 
 SCALE = 1.0 / 100          # 1 game unit = 1 cm
+FLIP = np.diag([1.0, -1.0, -1.0])     # game axes -> export axes
+
+
+def to_export(p):
+    """Game-space point(s) -> export space."""
+    return (np.asarray(p, float) * [1, -1, -1]) * SCALE
+
+
+def rot_to_export(r):
+    """Game-space rotation matrix -> export space (same turn, other axes)."""
+    return FLIP @ np.asarray(r, float) @ FLIP
+
+
+def quat(m):
+    """3x3 rotation matrix -> quaternion (x, y, z, w)."""
+    m = np.asarray(m, float)
+    t = np.trace(m)
+    if t > 0:
+        s = math.sqrt(t + 1.0) * 2
+        q = [(m[2, 1] - m[1, 2]) / s, (m[0, 2] - m[2, 0]) / s, (m[1, 0] - m[0, 1]) / s, 0.25 * s]
+    elif m[0, 0] > m[1, 1] and m[0, 0] > m[2, 2]:
+        s = math.sqrt(1.0 + m[0, 0] - m[1, 1] - m[2, 2]) * 2
+        q = [0.25 * s, (m[0, 1] + m[1, 0]) / s, (m[0, 2] + m[2, 0]) / s, (m[2, 1] - m[1, 2]) / s]
+    elif m[1, 1] > m[2, 2]:
+        s = math.sqrt(1.0 + m[1, 1] - m[0, 0] - m[2, 2]) * 2
+        q = [(m[0, 1] + m[1, 0]) / s, 0.25 * s, (m[1, 2] + m[2, 1]) / s, (m[0, 2] - m[2, 0]) / s]
+    else:
+        s = math.sqrt(1.0 + m[2, 2] - m[0, 0] - m[1, 1]) * 2
+        q = [(m[0, 2] + m[2, 0]) / s, (m[1, 2] + m[2, 1]) / s, 0.25 * s, (m[1, 0] - m[0, 1]) / s]
+    q = np.array(q)
+    return q / np.linalg.norm(q)
+
+
+class Clip:
+    """An animation. tracks: {part: dict(t=(N, 3) node positions, r=(N, 3, 3) rotations,
+    s=(N,) scales or None)} in game space; weights: {part: (N, n_targets)}."""
+
+    def __init__(self, name, frames, fps=60):
+        self.name, self.frames, self.fps = name, frames, fps
+        self.tracks, self.weights = {}, {}
+
+    def track(self, part, t=None, r=None, s=None, pivot=(0, 0, 0)):
+        n = self.frames
+        t = np.tile(np.asarray(pivot, float), (n, 1)) if t is None else np.asarray(t, float)
+        r = np.tile(np.eye(3), (n, 1, 1)) if r is None else np.asarray(r, float)
+        self.tracks[part] = dict(t=t, r=r, s=None if s is None else np.asarray(s, float))
 
 
 class Face:
-    __slots__ = ("pos", "uv", "tpage", "clut", "col", "blend", "two_sided")
+    __slots__ = ("pos", "uv", "tpage", "clut", "col", "blend", "two_sided", "targets")
 
-    def __init__(self, pos, uv=None, tpage=None, clut=None, col=None, blend=None, two_sided=False):
+    def __init__(self, pos, uv=None, tpage=None, clut=None, col=None, blend=None, two_sided=False,
+                 targets=None):
         self.pos = [tuple(float(c) for c in p) for p in pos]
+        self.targets = [[tuple(float(c) for c in p) for p in t] for t in targets] if targets else []
         self.uv = uv
         self.tpage, self.clut = tpage, clut
         self.col = col              # per-vertex (r, g, b) 0..255, 128 = neutral, or None
@@ -36,6 +89,11 @@ class Model:
         self.info = info
         self.parts = []             # [(part name, [Face])]
         self.loaded = []            # extra graphics banks / palettes found for it (report)
+        self.pivots = {}            # part -> node position (game space); default origin
+        self.clips = []             # [Clip]
+
+    def pivot(self, part):
+        return np.asarray(self.pivots.get(part, (0, 0, 0)), float)
 
     def part(self, name):
         for n, faces in self.parts:
@@ -122,8 +180,13 @@ def build(model, vram_builder, vram=None):
         for k, fs in groups.items():
             pos, nrm, col, uv, tris = [], [], [], [], []
             t = textures.get(k[:2])
+            pv = model.pivot(pname)
+            tgt = []
             for f in fs:
-                p = np.array(f.pos) * [1, -1, -1] * SCALE
+                p = to_export(np.array(f.pos) - pv)
+                ft = [to_export(np.array(tp) - pv) - p for tp in f.targets]
+                if not tgt:
+                    tgt = [[] for _ in ft]
                 n = len(p)
                 for a, b, c in _tris(n):
                     nv = np.cross(p[b] - p[a], p[c] - p[a])
@@ -132,6 +195,8 @@ def build(model, vram_builder, vram=None):
                     base = len(pos)
                     for i in (a, b, c):
                         pos.append(p[i])
+                        for ti, d in enumerate(ft):
+                            tgt[ti].append(d[i])
                         nrm.append(nv)
                         cc = f.col[i] if f.col is not None else (128, 128, 128)
                         # textured: the colour tints the texture, 128 = unchanged; untextured: it is the colour
@@ -145,6 +210,7 @@ def build(model, vram_builder, vram=None):
                     tris.append([base, base + 1, base + 2])
             prims.append(dict(pos=np.array(pos, np.float32), nrm=np.array(nrm, np.float32),
                               col=np.array(col, np.float32), uv=np.array(uv, np.float32),
-                              tris=np.array(tris, np.uint32), material=k))
+                              tris=np.array(tris, np.uint32), material=k,
+                              targets=[np.array(x, np.float32) for x in tgt]))
         objects.append((pname, prims))
     return materials, objects
