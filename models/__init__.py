@@ -13,6 +13,7 @@ REGISTRY = [
     ("Death_Sky_Swirl", death_sky.rip),
     ("Background_House", house.rip),
     ("Castle_Door", props.castle_door),
+    ("Shutting_Window", props.shutting_window),
     ("Sealed_Door", sealed_door.rip),
     ("Coffin_Fake_Trio", props.boss_coffin),
     ("Catacombs_Cavern", cavern.rip),

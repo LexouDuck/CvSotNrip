@@ -48,6 +48,7 @@ project's decompilation, and repeats the object's draw code in 3D instead of on 
 | `Death_Sky_Swirl` | `Death_Sky_Swirl` | `ST/NO3` | the sky swirling over the castle entrance while Death takes Alucard's equipment: a flat square split into 8 x 8, depth-cued |
 | `Outer_Wall_Brick` | `Outer_Wall_Brick`, `Outer_Wall_Brick_Small` | `ST/NO1` | the stone blocks tumbling out of the Outer Wall's crumbling wall, and the small pieces they break into, GTE-lit as at rest |
 | `Frozen_Shade` | `Frozen_Shade_Crystal`, `Frozen_Shade_Icicle` | `ST/NO4` | Frozen Shade's crystal form and the icicles she throws: untextured, GTE-lit, additive |
+| `Shutting_Window` | `Shutting_Window` | `ST/NO3` | the pair of shutters at the castle entrance that the wind blows open and slams shut |
 | `Azaghal_Sword` | `Azaghal_Sword` | `ST/RARE` (also `ST/RNO2`) | Azaghal's giant sword: two textured planes crossed along the blade, hanging from the hilt. RNO2's copy only comes out (as `Azaghal_Sword_RNO2`) if its pictures differ |
 | `Prologue_Vortex` | `Prologue_Vortex` | `ST/ST0` | the twisting tunnel behind Dracula's final form in the prologue (built in code: 16 rings of 16 points), depth-cued |
 
@@ -76,6 +77,7 @@ Replayed from the game's own code, at 60 frames a second:
 | `Death_Sky_Swirl` | `swirl` (128 frames, loops) |
 | `Frozen_Shade_Crystal`, `Frozen_Shade_Icicle` | `spin` (128 frames, loops) |
 | `Prologue_Vortex` | `spin` (1024 frames, loops; the texture scroll is left out) |
+| `Shutting_Window` | `blow` (open, slam shut, rest; loops) |
 
 The glTF has every clip as a separate animation. The DAE has the clips that move whole parts
 one after another on one timeline, each also given as an `<animation_clip>` (start/end

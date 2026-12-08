@@ -38,6 +38,7 @@ Library_Bookcase	OBJECT/Library_Bookcase
 Outer_Wall_Brick	OBJECT/OuterWall_Brick
 Outer_Wall_Brick_Small	OBJECT/OuterWall_Brick
 Sealed_Door	OBJECT/SealedDoor
+Shutting_Window	OBJECT/ShuttingWindow
 Sword_Familiar	OBJECT/SwordFamiliar
 Sword_Familiar_Lv50	OBJECT/SwordFamiliar
 Sword_Familiar_Lv50_UnusedUV	OBJECT/SwordFamiliar_Unused

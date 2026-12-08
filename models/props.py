@@ -128,3 +128,46 @@ def boss_coffin(files, opts):
         c.track(part, t=[rot_y(r) @ piv for r, _w in seq], r=[rot_y(r + sign * dw) for r, dw in seq])
     m.clips.append(c)
     return [(m, vb)]
+
+
+def shutting_window(files, opts):
+    """Shutting_Window  ST/NO3, src/st/e_shutting_window.h (EntityShuttingWindow): the pair of
+    shutters at the castle entrance that the wind blows open and slams shut. Two leaves 25 x 120
+    (windowVectors, SVEC4 at 0x80181024), hinged at x = -24 (left) and +25 (right), both showing the same
+    picture mirrored (page 0xF, palette 0xD, u 0x9C..0x84, v 4..0x7C), opaque, both sides.
+    Animation, blow (loops): the hinge angle opens +8 a frame to 0x300, swings back shut
+    accelerating by 4 a frame, then rests 32 frames; the left leaf turns -angle about Y, the
+    right one +angle."""
+    vb = VramBuilder(files)
+    vb.init_game()
+    ovl = vb.load_stage("ST", "NO3", **opts.get("NO3", {}))
+    vb.finish()
+    m = Model("Shutting_Window", "Shutting_Window", "castle entrance: shutters blown open and shut by the wind")
+    leaves = _quads(ovl, 0x80181024, 2)
+    hinges = {"leaf_left": (-24, 0, 0), "leaf_right": (25, 0, 0)}
+    uv = [(0x9C, 4), (0x84, 4), (0x9C, 0x7C), (0x84, 0x7C)]
+    for (name, hinge), q in zip(hinges.items(), leaves):
+        m.quad(name, [np.add(p, hinge) for p in q], uv, tpage=0xF, clut=0xD, two_sided=True)
+        m.pivots[name] = hinge
+    angles, a, v, step, timer = [], 0, 0, 1, 0
+    while True:                         # one cycle of steps 1 -> 2 -> 3
+        if step == 1:
+            a += 8
+            if a > 0x300:
+                a, v, step = 0x300, 0, 2
+        elif step == 2:
+            a += v
+            v -= 4
+            if a < 0:
+                a, timer, step = 0, 32, 3
+        else:
+            timer -= 1
+            if not timer:
+                angles.append(a)
+                break
+        angles.append(a)
+    c = Clip("blow", len(angles))
+    c.track("leaf_left", t=[hinges["leaf_left"]] * len(angles), r=[rot_y(-x) for x in angles])
+    c.track("leaf_right", t=[hinges["leaf_right"]] * len(angles), r=[rot_y(x) for x in angles])
+    m.clips.append(c)
+    return [(m, vb)]
