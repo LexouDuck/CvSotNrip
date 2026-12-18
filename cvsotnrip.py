@@ -120,7 +120,7 @@ def rip(args):
             r = export.Ripped(m.name, materials, objects, m)
             folder = os.path.join(args.output, *sub.split("/"))
             os.makedirs(folder, exist_ok=True)
-            model = export.to_model(r, extras=dict(description=m.info))
+            model = cli.adjust(args, export.to_model(r, extras=dict(description=m.info)))
             riplib_export.write_model(folder, model, formats, embed_textures=args.embed_textures,
                                       comment=m.info, blend=blends)
             ntex = len({mm["slot"] for mm in materials.values() if mm["texture"] is not None})
@@ -150,6 +150,7 @@ def main():
                     help="file saying which folder each model goes to (default output_layout.tsv; "
                          "'none' = automatic folders)")
     cli.add_formats(ap)
+    cli.add_fps(ap, "the game's, 60 for most")
     ap.add_argument("--embed-textures", action="store_true",
                     help="put the PNGs inside the .bin instead of referencing the files next to it")
     cli.add_dump(ap, DUMPS)
