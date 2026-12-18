@@ -57,7 +57,7 @@ STAGE_OPTS = {
 
 def rip(args):
     log = Log(verbose=args.verbose)
-    files = open_game(args.input)
+    files = open_game(args.input, args.tmp)
     if files.version != "us":
         if files.exists("DRA.BIN"):
             log.warn("DRA.BIN isn't the one from the US release (SLUS-00067) this tool's offsets are for;"
@@ -65,6 +65,7 @@ def rip(args):
         else:
             print("error: no DRA.BIN found", file=sys.stderr)
         if not files.exists("DRA.BIN"):
+            files.close()
             return 1
     dumps = cli.dump_kinds(args, DUMPS)
     if "files" in dumps:
@@ -85,7 +86,7 @@ def rip(args):
     if not args.list:
         os.makedirs(args.output, exist_ok=True)
     formats = cli.formats(args)
-    blends = BlendJobs(args.blender, log=log.info)
+    blends = BlendJobs(args.blender, args.tmp, log.info)
     manifest = ["folder\tfile\tdescription\tparts\tfaces\ttextures"]
     for key, fn in REGISTRY:
         try:
@@ -155,6 +156,7 @@ def main():
     cli.add_list(ap)
     cli.add_verbose(ap)
     cli.add_blender(ap)
+    cli.add_tmp(ap)
     ap.add_argument("--debug", action="store_true", help="stop with a traceback on the first error")
     return rip(ap.parse_args())
 

@@ -134,6 +134,7 @@ roughly 10 MB zipped). `.chd` / `.pbp` images must be converted to `.bin/.cue` f
 | `--layout FILE` | which folder each model goes to (default `output_layout.tsv`; `none` = the automatic folders) |
 | `--formats LIST` | what to write for each model, comma-separated: `gltf` (`.gltf` + `.bin`), `glb`, `dae`, `obj`, `blend` (made by Blender from the glTF, see `--blender`); `none` for the textures only. Default: `gltf` (`--format` is the same option) |
 | `--blender PATH` | the Blender program that makes the `.blend` files of `--formats blend` (default: `$BLENDER`, `blender` on the PATH, or the usual install folders) |
+| `--tmp DIR` | folder for temporary files (decoded `.ecm` disc images, Blender's job lists...; default: the system's temporary folder) |
 | `--embed-textures` | put the PNGs inside the `.bin` instead of next to it |
 | `--dump KINDS` | instead of ripping, write these (comma-separated) to `<out>/_dump/<kind>/` and stop: `files` (the game's files), `sample` (`sotn_files.zip`, the ~70 files CvSotNrip reads), `vram` (each model's rebuilt VRAM, to check textures) |
 | `--list` | list the models that would be ripped (folder and name, registry key), write nothing and stop |
