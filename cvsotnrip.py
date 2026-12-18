@@ -12,7 +12,6 @@ Needs Python 3.9+ with numpy and Pillow.
 import argparse
 import os
 import sys
-import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
@@ -21,6 +20,7 @@ import model as modelmod          # noqa: E402
 from gamefiles import open_game   # noqa: E402
 from models import REGISTRY       # noqa: E402
 from riplib import export as riplib_export  # noqa: E402
+from riplib.log import Log  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
@@ -48,10 +48,14 @@ STAGE_OPTS = {
 
 
 def rip(args):
+    log = Log()
     files = open_game(args.input)
     if files.version != "us":
-        print("warning: DRA.BIN isn't the one from the US release (SLUS-00067) this tool's offsets are for;"
-              " carrying on, but expect garbage" if files.exists("DRA.BIN") else "error: no DRA.BIN found")
+        if files.exists("DRA.BIN"):
+            log.warn("DRA.BIN isn't the one from the US release (SLUS-00067) this tool's offsets are for;"
+                     " carrying on, but expect garbage")
+        else:
+            print("error: no DRA.BIN found", file=sys.stderr)
         if not files.exists("DRA.BIN"):
             return 1
     only = {s.strip().lower() for s in args.only.split(",")} if args.only else None
@@ -62,15 +66,14 @@ def rip(args):
         preview_of.setdefault(sub, name)
     os.makedirs(args.output, exist_ok=True)
     manifest = ["folder\tfile\tdescription\tparts\tfaces\ttextures"]
-    t0 = time.time()
     for key, fn in REGISTRY:
         try:
             results = fn(files, STAGE_OPTS)
         except FileNotFoundError as e:
-            print(f"  {key}: skipped, {e} isn't there")
+            log.warn(f"{key}: skipped, {e} isn't there")
             continue
         except Exception as e:          # a bad offset in one model shouldn't stop the others
-            print(f"  {key}: FAILED ({type(e).__name__}: {e})")
+            log.fail(key, e)
             if args.debug:
                 raise
             continue
@@ -79,7 +82,7 @@ def rip(args):
             if only and not ({m.name.lower(), key.lower(), m.folder.lower(), sub.lower()} & only):
                 continue
             if layout and m.name not in layout:
-                print(f"  ({m.name} isn't in the layout file: it goes to {m.folder}/)")
+                log.warn(f"{m.name} isn't in the layout file: it goes to {m.folder}/")
             materials, objects = modelmod.build(m, vb)
             r = export.Ripped(m.name, materials, objects, m)
             folder = os.path.join(args.output, *sub.split("/"))
@@ -93,15 +96,15 @@ def rip(args):
                                         embed_textures=True, name="preview")
             ntex = len({mm["slot"] for mm in materials.values() if mm["texture"] is not None})
             manifest.append(f"{sub}\t{m.name}\t{m.info}\t{len(m.parts)}\t{m.face_count()}\t{ntex}")
-            extra = f" (also loaded {', '.join(dict.fromkeys(m.loaded))})" if m.loaded else ""
-            print(f"  {sub}/{m.name}: {m.face_count()} polygons, {ntex} textures{extra}")
+            extra = f"(also loaded {', '.join(dict.fromkeys(m.loaded))})" if m.loaded else ""
+            log.model(f"{sub}/{m.name}", key, model, extra)
             if args.dump_vram:
                 from PIL import Image
                 from psx import rgba5551
                 Image.fromarray(rgba5551(vb.vram.mem, False)).save(os.path.join(folder, f"{m.name}_vram.png"))
     with open(os.path.join(args.output, "manifest.tsv"), "w", encoding="utf-8", newline="\n") as f:
         f.write("\n".join(manifest) + "\n")
-    print(f"{len(manifest) - 1} models in {time.time() - t0:.1f} s -> {args.output}")
+    log.done(args.output)
     files.close()
     return 0
 
