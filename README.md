@@ -212,7 +212,7 @@ their first frame.
 | `cvsotnrip.py` | command line |
 | `output_layout.tsv` | output folder of each model |
 | `gamefiles.py` | disc image / folder / zip access, US release checksums |
-| `ecm.py` | `.ecm` decoder (from FF9rip) |
+| `riplib/` | code shared by every *rip script (FF8rip, FF9rip, FFTrip, CvSotNrip, MGSrip, MPHDSrip, SotCrip, SC2rip; the same files in each): `discimage.py` + `ecm.py` read disc images (`.cue`/`.bin`/`.iso`/`.bin.ecm`), `ndsrom.py` DS ROMs |
 | `psx.py` | VRAM, texture page decoding, GTE rotation matrices |
 | `sotngfx.py` | SotN decompression, VRAM and palette rebuild |
 | `model.py` | polygons → per-material triangle lists and cropped textures |

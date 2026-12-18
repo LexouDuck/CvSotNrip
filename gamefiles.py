@@ -1,18 +1,15 @@
 """
 Access to the game's files, from any of:
-  - a disc image: .cue, raw .bin (2352-byte sectors), .iso, .bin.ecm
+  - a disc image: .cue, raw .bin (2352-byte sectors), .iso, .bin.ecm (riplib.discimage)
   - a folder with the disc's files copied out of it (DRA.BIN, BIN/F_GAME.BIN, ST/LIB/LIB.BIN...)
   - the .zip made by tools/pack_game_files.py
 Paths are the disc's own, upper case, '/'-separated: "ST/LIB/LIB.BIN".
 """
 import hashlib
 import os
-import re
-import struct
-import tempfile
 import zipfile
 
-SYNC = b"\x00\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\x00"
+from riplib import discimage
 
 # SHA-1s of the US release's files (SLUS-00067), which CvSotNrip's offsets are for
 # (from sotn-decomp's config/check.us.sha).
@@ -39,70 +36,19 @@ US_SHA1 = {
 }
 
 
-def bin_from_cue(cue):
-    with open(cue, encoding="utf-8", errors="replace") as f:
-        for line in f:
-            m = re.match(r'\s*FILE\s+"?(.+?)"?\s+BINARY', line, re.I)
-            if m:
-                return os.path.join(os.path.dirname(cue), m.group(1))
-    raise ValueError(f"{cue}: no BINARY FILE entry")
-
-
 class _Disc:
-    def __init__(self, path):
-        self.f = open(path, "rb")
-        size = os.path.getsize(path)
-        head = self.f.read(16)
-        if head[:12] == SYNC and size % 2352 == 0:
-            self.ss, self.off = 2352, (16 if head[15] == 1 else 24)
-        elif size % 2048 == 0:
-            self.ss, self.off = 2048, 0
-        else:
-            raise SystemExit(f"{path}: unrecognised disc image (supported: .cue, .bin, .iso, .bin.ecm, "
-                             f"a folder of extracted files, or the zip from pack_game_files.py; "
-                             f"convert .chd/.pbp to .bin/.cue first)")
-        self.index = {}
-        pvd = self._read(16, 1)
-        if pvd[1:6] != b"CD001":
-            raise SystemExit(f"{path}: no ISO9660 file system")
-        stack = [("", struct.unpack_from("<I", pvd, 158)[0], struct.unpack_from("<I", pvd, 166)[0])]
-        seen = set()
-        while stack:
-            prefix, lba, size = stack.pop()
-            if lba in seen:
-                continue
-            seen.add(lba)
-            data = self._read(lba, (size + 2047) // 2048)
-            p = 0
-            while p < len(data):
-                n = data[p]
-                if n == 0:
-                    p = (p // 2048 + 1) * 2048
-                    continue
-                rec = data[p:p + n]
-                p += n
-                name = rec[33:33 + rec[32]].decode("ascii", "replace").split(";")[0]
-                if name in ("\x00", "\x01", ""):
-                    continue
-                l, s = struct.unpack_from("<I", rec, 2)[0], struct.unpack_from("<I", rec, 10)[0]
-                if rec[25] & 2:
-                    stack.append((prefix + name.upper() + "/", l, s))
-                else:
-                    self.index[prefix + name.upper()] = (l, s)
-
-    def _read(self, lba, n):
-        out = bytearray()
-        for i in range(n):
-            self.f.seek((lba + i) * self.ss + self.off)
-            out += self.f.read(2048)
-        return bytes(out)
+    def __init__(self, disc):
+        self.disc = disc
+        self.index = disc.files()
 
     def names(self):
         return list(self.index)
 
     def read(self, name):
-        lba, size = self.index[name]
-        return self._read(lba, (size + 2047) // 2048)[:size]
+        return self.disc.read(*self.index[name])
+
+    def close(self):
+        self.disc.close()
 
 
 class _Folder:
@@ -143,37 +89,19 @@ class _Zip:
 
 
 class GameFiles:
-    def __init__(self, path):
+    def __init__(self, path, tmpdir=None, log=print):
         self.path = path
-        self._tmp = None
         self._cache = {}
         if os.path.isdir(path):
             self.src = _Folder(path)
         elif zipfile.is_zipfile(path):
             self.src = _Zip(path)
         else:
-            src = path
-            if path.lower().endswith(".cue"):
-                src = bin_from_cue(path)
-                if not os.path.exists(src) and os.path.exists(src + ".ecm"):
-                    src += ".ecm"
-                elif not os.path.exists(src):
-                    raise SystemExit(f"{path} refers to {os.path.basename(src)}, which doesn't exist next to it")
-            import ecm
-            if ecm.is_ecm(src):
-                self._tmp = tempfile.mkdtemp(prefix="cvsotnrip_")
-                dec = os.path.join(self._tmp, "disc.bin")
-                name = os.path.basename(src)
-
-                def progress(done, total):
-                    print(f"\r  decoding {name}: {100 * done // max(total, 1)}%", end="", flush=True)
-                try:
-                    ecm.decode(src, dec, progress=progress)
-                except ecm.ECMError as e:
-                    raise SystemExit(f"\n{e}")
-                print(f"\r  decoding {name}: done, checksum OK", flush=True)
-                src = dec
-            self.src = _Disc(src)
+            try:
+                self.src = _Disc(discimage.open_image(path, tmpdir, log))
+            except (OSError, discimage.DiscError) as e:
+                raise SystemExit(f"error: {e} (supported: .cue, .bin, .iso, .bin.ecm, a folder of "
+                                 f"extracted files, or the zip from pack_game_files.py)")
         self.version = None
         if self.exists("DRA.BIN"):
             self.version = "us" if self.check("DRA.BIN") else "other"
@@ -197,6 +125,11 @@ class GameFiles:
         return self._cache[name]
 
     def close(self):
-        if self._tmp:
-            import shutil
-            shutil.rmtree(self._tmp, ignore_errors=True)
+        if hasattr(self.src, "close"):
+            self.src.close()
+
+
+def open_game(path, tmpdir=None, log=print):
+    """The game's files from a disc image (.cue/.bin/.iso/.bin.ecm, through
+    riplib.discimage), a folder of extracted files or the zip from pack_game_files.py."""
+    return GameFiles(path, tmpdir, log)

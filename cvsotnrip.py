@@ -18,7 +18,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import export                     # noqa: E402
 import model as modelmod          # noqa: E402
-from gamefiles import GameFiles   # noqa: E402
+from gamefiles import open_game   # noqa: E402
 from models import REGISTRY       # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -47,7 +47,7 @@ STAGE_OPTS = {
 
 
 def rip(args):
-    files = GameFiles(args.input)
+    files = open_game(args.input)
     if files.version != "us":
         print("warning: DRA.BIN isn't the one from the US release (SLUS-00067) this tool's offsets are for;"
               " carrying on, but expect garbage" if files.exists("DRA.BIN") else "error: no DRA.BIN found")
