@@ -85,7 +85,7 @@ def rip(args):
     if not args.list:
         os.makedirs(args.output, exist_ok=True)
     formats = cli.formats(args)
-    blends = BlendJobs(log=log.info)
+    blends = BlendJobs(args.blender, log=log.info)
     manifest = ["folder\tfile\tdescription\tparts\tfaces\ttextures"]
     for key, fn in REGISTRY:
         try:
@@ -154,6 +154,7 @@ def main():
     cli.add_dump(ap, DUMPS)
     cli.add_list(ap)
     cli.add_verbose(ap)
+    cli.add_blender(ap)
     ap.add_argument("--debug", action="store_true", help="stop with a traceback on the first error")
     return rip(ap.parse_args())
 

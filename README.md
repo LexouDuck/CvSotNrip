@@ -9,7 +9,7 @@ Rips the 3D models of the PlayStation version of *Castlevania: Symphony of the N
 | `<name>.glb` | with `--formats glb`: the same in one binary glTF file |
 | `<name>.dae` | with `--formats dae`: COLLADA 1.4.1 |
 | `<name>.obj` / `.mtl` | with `--formats obj`: Wavefront OBJ (vertex colours as `v x y z r g b`) |
-| `<name>.blend` | with `--formats blend`: the glTF imported into Blender, saved (needs Blender: on the PATH, or through `BLENDER`) |
+| `<name>.blend` | with `--formats blend`: the glTF imported into Blender, saved (needs Blender: `--blender PATH`, on the PATH, or through `BLENDER`) |
 | `<name>_texNN.png` | textures, shared by all the formats |
 
 and a `manifest.tsv` listing every model (folder, name, description, part / polygon / texture counts).
@@ -132,7 +132,8 @@ roughly 10 MB zipped). `.chd` / `.pbp` images must be converted to `.bin/.cue` f
 |---|---|
 | `--only LIST` | only these models / folders |
 | `--layout FILE` | which folder each model goes to (default `output_layout.tsv`; `none` = the automatic folders) |
-| `--formats LIST` | what to write for each model, comma-separated: `gltf` (`.gltf` + `.bin`), `glb`, `dae`, `obj`, `blend` (made by Blender from the glTF; Blender is found on the PATH or through `BLENDER`); `none` for the textures only. Default: `gltf` (`--format` is the same option) |
+| `--formats LIST` | what to write for each model, comma-separated: `gltf` (`.gltf` + `.bin`), `glb`, `dae`, `obj`, `blend` (made by Blender from the glTF, see `--blender`); `none` for the textures only. Default: `gltf` (`--format` is the same option) |
+| `--blender PATH` | the Blender program that makes the `.blend` files of `--formats blend` (default: `$BLENDER`, `blender` on the PATH, or the usual install folders) |
 | `--embed-textures` | put the PNGs inside the `.bin` instead of next to it |
 | `--dump KINDS` | instead of ripping, write these (comma-separated) to `<out>/_dump/<kind>/` and stop: `files` (the game's files), `sample` (`sotn_files.zip`, the ~70 files CvSotNrip reads), `vram` (each model's rebuilt VRAM, to check textures) |
 | `--list` | list the models that would be ripped (folder and name, registry key), write nothing and stop |
