@@ -17,9 +17,10 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import export                     # noqa: E402
 import model as modelmod          # noqa: E402
-from gamefiles import open_game   # noqa: E402
+from gamefiles import disc_names, open_game, pack_files   # noqa: E402
 from models import REGISTRY       # noqa: E402
 from riplib import export as riplib_export  # noqa: E402
+from riplib import cli  # noqa: E402
 from riplib.log import Log  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -42,6 +43,10 @@ def load_layout(path):
 
 # Which graphics banks / palette sets each stage needs loaded besides the defaults
 # (gfxBanks[0], cluts[0]): the ones the rooms showing the models load.
+DUMPS = {"files": "the game's files, as the disc has them", "sample": "sotn_files.zip, the files cvsotnrip "
+         "reads, about 10 MB, which it reads like the disc", "vram": "for each model, the VRAM its textures are "
+         "cut from, as <name>_vram.png"}
+
 STAGE_OPTS = {
     "LIB": dict(gfx_banks=(0,), cluts=(0,)),
 }
@@ -58,6 +63,20 @@ def rip(args):
             print("error: no DRA.BIN found", file=sys.stderr)
         if not files.exists("DRA.BIN"):
             return 1
+    dumps = cli.dump_kinds(args, DUMPS)
+    if "files" in dumps:
+        dest = cli.dump_folder(args.output, "files")
+        for name in disc_names(files):
+            target = os.path.join(dest, *name.split("/"))
+            os.makedirs(os.path.dirname(target), exist_ok=True)
+            with open(target, "wb") as f:
+                f.write(files.read(name))
+        log.info(f"  {len(disc_names(files))} game files written to {dest}")
+    if "sample" in dumps:
+        pack_files(files, os.path.join(cli.dump_folder(args.output, "sample"), "sotn_files.zip"), log=log.info)
+    if dumps and "vram" not in dumps:
+        files.close()
+        return 0
     only = {s.strip().lower() for s in args.only.split(",")} if args.only else None
     layout = load_layout(args.layout)
     # --preview: one preview.glb per folder, of the folder's first model in the layout file
@@ -84,6 +103,14 @@ def rip(args):
             if layout and m.name not in layout:
                 log.warn(f"{m.name} isn't in the layout file: it goes to {m.folder}/")
             materials, objects = modelmod.build(m, vb)
+            if "vram" in dumps:        # the VRAM the model's textures were cut from, not the model
+                from PIL import Image
+                from psx import rgba5551
+                folder = os.path.join(cli.dump_folder(args.output, "vram"), *sub.split("/"))
+                os.makedirs(folder, exist_ok=True)
+                Image.fromarray(rgba5551(vb.vram.mem, False)).save(os.path.join(folder, f"{m.name}_vram.png"))
+                log.info(f"  {sub}/{m.name}_vram.png")
+                continue
             r = export.Ripped(m.name, materials, objects, m)
             folder = os.path.join(args.output, *sub.split("/"))
             os.makedirs(folder, exist_ok=True)
@@ -98,10 +125,9 @@ def rip(args):
             manifest.append(f"{sub}\t{m.name}\t{m.info}\t{len(m.parts)}\t{m.face_count()}\t{ntex}")
             extra = f"(also loaded {', '.join(dict.fromkeys(m.loaded))})" if m.loaded else ""
             log.model(f"{sub}/{m.name}", key, model, extra)
-            if args.dump_vram:
-                from PIL import Image
-                from psx import rgba5551
-                Image.fromarray(rgba5551(vb.vram.mem, False)).save(os.path.join(folder, f"{m.name}_vram.png"))
+    if dumps:
+        files.close()
+        return 0
     with open(os.path.join(args.output, "manifest.tsv"), "w", encoding="utf-8", newline="\n") as f:
         f.write("\n".join(manifest) + "\n")
     log.done(args.output)
@@ -112,7 +138,7 @@ def rip(args):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("input", help="disc image (.cue/.bin/.iso/.bin.ecm), folder of extracted files, "
-                                  "or the zip from tools/pack_game_files.py")
+                                  "or the zip from --dump sample (or tools/pack_game_files.py)")
     ap.add_argument("-o", "--output", default="sotn_models")
     ap.add_argument("--only", help="comma-separated model / folder names (see manifest.tsv)")
     ap.add_argument("--layout", default=os.path.join(HERE, "output_layout.tsv"),
@@ -127,7 +153,7 @@ def main():
                          "without animations")
     ap.add_argument("--embed-textures", action="store_true",
                     help="put the PNGs inside the .bin instead of referencing the files next to it")
-    ap.add_argument("--dump-vram", action="store_true", help="also save the rebuilt VRAM (debugging)")
+    cli.add_dump(ap, DUMPS)
     ap.add_argument("--debug", action="store_true", help="stop with a traceback on the first error")
     return rip(ap.parse_args())
 

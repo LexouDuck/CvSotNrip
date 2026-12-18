@@ -116,12 +116,13 @@ pip install numpy pillow
 python cvsotnrip.py "Castlevania - Symphony of the Night (USA) (Track 1).bin" -o sotn_models
 python cvsotnrip.py game.cue -o sotn_models
 python cvsotnrip.py game.cue -o out --only Spellbook,Clock_Tower     # model or folder names
-python cvsotnrip.py sotn_files.zip -o out     # zip made by tools/pack_game_files.py
+python cvsotnrip.py sotn_files.zip -o out     # zip made by --dump sample
+python cvsotnrip.py game.cue -o out --dump sample   # writes out/_dump/sample/sotn_files.zip
 python cvsotnrip.py extracted/ -o out         # folder with DRA.BIN, BIN/F_GAME.BIN, ST/LIB/LIB.BIN...
 ```
 
 Inputs can be `.cue`, raw `.bin` (2352-byte sectors), `.iso`, `.bin.ecm`, a folder of files copied
-off the disc, or the zip from `tools/pack_game_files.py` (only the ~70 files CvSotNrip reads,
+off the disc, or the zip from `--dump sample` or `tools/pack_game_files.py` (only the ~70 files CvSotNrip reads,
 roughly 10 MB zipped). `.chd` / `.pbp` images must be converted to `.bin/.cue` first (`chdman extractcd`).
 
 | option | effect |
@@ -131,7 +132,7 @@ roughly 10 MB zipped). `.chd` / `.pbp` images must be converted to `.bin/.cue` f
 | `--no-gltf`, `--no-dae`, `--no-obj` | skip those formats |
 | `--preview` | also write a `preview.glb` in each folder (see below) |
 | `--embed-textures` | put the PNGs inside the `.bin` instead of next to it |
-| `--dump-vram` | also save the rebuilt VRAM next to each model (to check textures) |
+| `--dump KINDS` | instead of ripping, write these (comma-separated) to `<out>/_dump/<kind>/` and stop: `files` (the game's files), `sample` (`sotn_files.zip`, the ~70 files CvSotNrip reads), `vram` (each model's rebuilt VRAM, to check textures) |
 | `--debug` | stop with a traceback on the first error instead of skipping that model |
 
 Each file read is compared with the US release's SHA-1 (from sotn-decomp). Other releases
@@ -218,7 +219,7 @@ their first frame.
 | `model.py` | polygons → per-material triangle lists and cropped textures |
 | `export.py` | turns a ripped model into the riplib model (`riplib/model.py`), which `riplib/export.py` writes as glTF+bin / OBJ+MTL / DAE |
 | `models/*.py` | one extractor per object, each documented with the sotn-decomp source it follows |
-| `tools/pack_game_files.py` | copies the files CvSotNrip needs off a disc image into a small zip |
+| `tools/pack_game_files.py` | copies the files CvSotNrip needs off a disc image into a small zip (as `--dump sample` does) |
 | `tools/render_gltf.py` | software renderer for checking exports (`.gltf` or `.glb`) (`--camera --fov 14.25` shows `Royal_Chapel_Hall` as the game does, `--camera --fov 67.4` `Catacombs_Cavern`; `--anim N --frames 0,30,60` renders frames of a clip) |
 
 ## Credits

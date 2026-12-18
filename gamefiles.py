@@ -7,6 +7,7 @@ Paths are the disc's own, upper case, '/'-separated: "ST/LIB/LIB.BIN".
 """
 import hashlib
 import os
+import re
 import zipfile
 
 from riplib import discimage
@@ -133,3 +134,46 @@ def open_game(path, tmpdir=None, log=print):
     """The game's files from a disc image (.cue/.bin/.iso/.bin.ecm, through
     riplib.discimage), a folder of extracted files or the zip from pack_game_files.py."""
     return GameFiles(path, tmpdir, log)
+
+
+# the files CvSotNrip reads (pack_files)
+STAGES = ["LIB", "RLIB", "TOP", "RTOP", "ST0", "DAI", "RDAI", "NO3", "NP3", "RNO3", "NO2",
+          "RNO2", "DRE", "CAT", "RCAT", "CEN", "RCEN", "NO1", "RNO1", "NO4", "RNO4", "RARE",
+          "ARE", "NZ0", "NZ1", "RNZ0", "RNZ1", "NO0", "RNO0", "CHI", "RCHI"]
+BOSSES = ["BO0", "BO3", "BO5", "RBO0", "RBO3", "RBO5"]
+WANTED = (["SYSTEM.CNF", "DRA.BIN", "BIN/F_GAME.BIN", "BIN/F_GAME2.BIN", "BIN/RIC.BIN",
+           "SERVANT/TT_004.BIN", "SERVANT/FT_004.BIN"]
+          + [f"ST/{s}/{s}.BIN" for s in STAGES] + [f"ST/{s}/F_{s}.BIN" for s in STAGES]
+          + [f"BOSS/{s}/{s}.BIN" for s in BOSSES] + [f"BOSS/{s}/F_{s}.BIN" for s in BOSSES])
+EXE = re.compile(r"S[CL][UEP]S_\d{3}\.\d{2}$")
+
+
+def disc_names(files):
+    """The files' paths as the disc has them (the folder and zip sources also list them by
+    bare name)."""
+    names = files.src.names()
+    full = [n for n in names if "/" in n]
+    return sorted(set(full) | {n for n in names if not any(f.endswith("/" + n) for f in full)})
+
+
+def pack_files(files, out_path, every_bin=False, log=print):
+    """A zip (about 10 MB) of the files CvSotNrip needs (every .BIN file and the executable
+    with every_bin, ~45 MB), so they can be shared without the whole disc; cvsotnrip reads it
+    like the disc."""
+    names = disc_names(files)
+    exe = [n for n in names if EXE.match(n)]
+    want = sorted(n for n in names if n.endswith(".BIN")) if every_bin else WANTED
+    want = list(dict.fromkeys(["SYSTEM.CNF"] + exe + want))
+    lines, total = [], 0
+    with zipfile.ZipFile(out_path, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
+        for name in want:
+            if not files.exists(name):
+                lines.append(f"missing\t{name}")
+                continue
+            data = files.read(name)
+            total += len(data)
+            z.writestr(name, data)
+            lines.append(f"{hashlib.sha1(data).hexdigest()}\t{len(data)}\t{name}")
+        z.writestr("manifest.tsv", "\n".join(lines) + "\n")
+    log(f"  {len(want)} files, {total / 1e6:.1f} MB -> {out_path} ({os.path.getsize(out_path) / 1e6:.1f} MB)")
+    log("  executable: " + (", ".join(exe) or "not found"))
