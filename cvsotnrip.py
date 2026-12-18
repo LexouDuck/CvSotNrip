@@ -151,6 +151,7 @@ def main():
                          "'none' = automatic folders)")
     cli.add_formats(ap)
     cli.add_fps(ap, "the game's, 60 for most")
+    cli.add_no_anims(ap, "the moving parts stay, still")
     ap.add_argument("--embed-textures", action="store_true",
                     help="put the PNGs inside the .bin instead of referencing the files next to it")
     cli.add_dump(ap, DUMPS)
