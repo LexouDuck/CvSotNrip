@@ -160,6 +160,7 @@ def main():
     cli.add_blender(ap)
     cli.add_tmp(ap)
     ap.add_argument("--debug", action="store_true", help="stop with a traceback on the first error")
+    cli.sort_help(ap, "cvsotnrip")
     return rip(ap.parse_args())
 
 

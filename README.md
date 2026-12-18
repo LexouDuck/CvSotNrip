@@ -130,18 +130,18 @@ roughly 10 MB zipped). `.chd` / `.pbp` images must be converted to `.bin/.cue` f
 
 | option | effect |
 |---|---|
-| `--only LIST` | only these models / folders |
-| `--layout FILE` | which folder each model goes to (default `output_layout.tsv`; `none` = the automatic folders) |
+| `--list` | list the models that would be ripped (folder and name, registry key), write nothing and stop |
+| `--dump KINDS` | instead of ripping, write these (comma-separated) to `<out>/_dump/<kind>/` and stop: `files` (the game's files), `sample` (`sotn_files.zip`, the ~70 files CvSotNrip reads), `vram` (each model's rebuilt VRAM, to check textures) |
 | `--formats LIST` | what to write for each model, comma-separated: `gltf` (`.gltf` + `.bin`), `glb`, `dae`, `obj`, `blend` (made by Blender from the glTF, see `--blender`); `none` for the textures only. Default: `gltf` (`--format` is the same option) |
+| `--fps N` | play the animations at N frames per second (default: the game's, 60 for most) |
+| `--no-anims` | no animations: the parts that move stay, still, in their rest pose |
 | `--blender PATH` | the Blender program that makes the `.blend` files of `--formats blend` (default: `$BLENDER`, `blender` on the PATH, or the usual install folders) |
 | `--tmp DIR` | folder for temporary files (decoded `.ecm` disc images, Blender's job lists...; default: the system's temporary folder) |
-| `--no-anims` | no animations: the parts that move stay, still, in their rest pose |
-| `--fps N` | play the animations at N frames per second (default: the game's, 60 for most) |
-| `--embed-textures` | put the PNGs inside the `.bin` instead of next to it |
-| `--dump KINDS` | instead of ripping, write these (comma-separated) to `<out>/_dump/<kind>/` and stop: `files` (the game's files), `sample` (`sotn_files.zip`, the ~70 files CvSotNrip reads), `vram` (each model's rebuilt VRAM, to check textures) |
-| `--list` | list the models that would be ripped (folder and name, registry key), write nothing and stop |
-| `--debug` | stop with a traceback on the first error instead of skipping that model |
 | `-v`, `--verbose` | print more: what is being done, details, and a traceback for each model that fails |
+| `--only LIST` | only these models / folders |
+| `--layout FILE` | which folder each model goes to (default `output_layout.tsv`; `none` = the automatic folders) |
+| `--embed-textures` | put the PNGs inside the `.bin` instead of next to it |
+| `--debug` | stop with a traceback on the first error instead of skipping that model |
 
 Each file read is compared with the US release's SHA-1 (from sotn-decomp). Other releases
 (Japanese, European, Greatest Hits revisions...) are reported, and their models will very likely
