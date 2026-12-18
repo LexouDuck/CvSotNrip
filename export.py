@@ -55,61 +55,6 @@ def _sorted_keys(model):
     return sorted(model.materials, key=lambda k: model.materials[k]["name"])
 
 
-def first_frame(model):
-    """A copy of `model` (Ripped) posed at the first frame of its first clip (or the frame its
-    Model names as preview_frame), without clips: node transforms and morph weights baked into
-    the vertices, parts hidden then (and triangles collapsed to nothing) left out."""
-    clip = model.clips[0] if model.clips else None
-    fi = getattr(model.model, "preview_frame", 0) if model.model else 0
-    if clip is not None:
-        fi = min(fi, clip.frames - 1)
-    objects = []
-    for oname, prims in model.objects:
-        t, r, sc, w = model.node_t(oname), np.eye(3), 1.0, None
-        if model.model and oname in model.model.hidden:
-            sc = 0.0
-        if clip is not None and oname in clip.tracks:
-            tt, q, s = _clip_trs(clip, oname)
-            t, r, sc = tt[fi], _q2m(q[fi]), (1.0 if s is None else float(s[fi]))
-        if clip is not None and oname in clip.weights:
-            w = np.asarray(clip.weights[oname], float)[fi]
-        if sc == 0.0:
-            continue
-        baked = []
-        for p in prims:
-            pos = p["pos"].astype(float)
-            if w is not None and p.get("targets"):
-                for wi, d in zip(w, p["targets"]):
-                    if wi:
-                        pos = pos + wi * d
-            pos = (pos * sc) @ r.T + t
-            nrm = p["nrm"].astype(float) @ r.T
-            if w is not None and p.get("targets"):          # the shape changed: recompute normals
-                tri = pos.reshape(-1, 3, 3)
-                n = np.cross(tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0])
-                ln = np.linalg.norm(n, axis=1)
-                keep = ln > 1e-9                            # collapsed triangles are left out
-                n = n[keep] / ln[keep, None]
-                rows = np.repeat(keep, 3)
-                p = dict(p, col=p["col"][rows], uv=p["uv"][rows],
-                         tris=np.arange(3 * int(keep.sum()), dtype=np.uint32).reshape(-1, 3))
-                pos, nrm = pos[rows], np.repeat(n, 3, axis=0)
-                if not len(pos):
-                    continue
-            q = dict(p, pos=pos.astype(np.float32), nrm=nrm.astype(np.float32), targets=[])
-            baked.append(q)
-        if baked:
-            objects.append((oname, baked))
-    return Ripped(model.name, model.materials, objects)
-
-
-def _q2m(q):
-    x, y, z, w = q
-    return np.array([[1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w)],
-                     [2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w)],
-                     [2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)]])
-
-
 def to_model(model, extras=None):
     """The riplib.model.Model of a Ripped: one node per part, at its pivot (scaled to nothing
     while hidden), morph targets, and the clips; riplib.export writes it."""

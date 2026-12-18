@@ -81,10 +81,6 @@ def rip(args):
         return 0
     only = {s.strip().lower() for s in args.only.split(",")} if args.only else None
     layout = load_layout(args.layout)
-    # --preview: one preview.glb per folder, of the folder's first model in the layout file
-    preview_of = {}
-    for name, sub in layout.items():
-        preview_of.setdefault(sub, name)
     os.makedirs(args.output, exist_ok=True)
     formats = cli.formats(args)
     blends = BlendJobs(log=log.info)
@@ -121,9 +117,6 @@ def rip(args):
             model = export.to_model(r, extras=dict(description=m.info))
             riplib_export.write_model(folder, model, formats, embed_textures=args.embed_textures,
                                       comment=m.info, blend=blends)
-            if args.preview and preview_of.setdefault(sub, m.name) == m.name:
-                riplib_export.write_glb(folder, export.to_model(export.first_frame(r), extras=dict(description=m.info)),
-                                        embed_textures=True, name="preview")
             ntex = len({mm["slot"] for mm in materials.values() if mm["texture"] is not None})
             manifest.append(f"{sub}\t{m.name}\t{m.info}\t{len(m.parts)}\t{m.face_count()}\t{ntex}")
             extra = f"(also loaded {', '.join(dict.fromkeys(m.loaded))})" if m.loaded else ""
@@ -149,10 +142,6 @@ def main():
                     help="file saying which folder each model goes to (default output_layout.tsv; "
                          "'none' = automatic folders)")
     cli.add_formats(ap)
-    ap.add_argument("--preview", action="store_true",
-                    help="also write a preview.glb in each folder (for The Models Resource): its first model "
-                         "in the layout file, textures inside, posed at the first frame of its first animation, "
-                         "without animations")
     ap.add_argument("--embed-textures", action="store_true",
                     help="put the PNGs inside the .bin instead of referencing the files next to it")
     cli.add_dump(ap, DUMPS)

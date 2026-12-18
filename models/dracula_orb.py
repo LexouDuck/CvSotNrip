@@ -132,5 +132,4 @@ def rip(files, opts):
     for i in range(4):
         c.weights[f"stream{i}"] = w
     m.clips.append(c)
-    m.preview_frame = FRAMES - 1         # frame 0 shows nothing yet
     return [(m, vb)]

@@ -133,7 +133,6 @@ roughly 10 MB zipped). `.chd` / `.pbp` images must be converted to `.bin/.cue` f
 | `--only LIST` | only these models / folders |
 | `--layout FILE` | which folder each model goes to (default `output_layout.tsv`; `none` = the automatic folders) |
 | `--formats LIST` | what to write for each model, comma-separated: `gltf` (`.gltf` + `.bin`), `glb`, `dae`, `obj`, `blend` (made by Blender from the glTF; Blender is found on the PATH or through `BLENDER`); `none` for the textures only. Default: `gltf` (`--format` is the same option) |
-| `--preview` | also write a `preview.glb` in each folder (see below) |
 | `--embed-textures` | put the PNGs inside the `.bin` instead of next to it |
 | `--dump KINDS` | instead of ripping, write these (comma-separated) to `<out>/_dump/<kind>/` and stop: `files` (the game's files), `sample` (`sotn_files.zip`, the ~70 files CvSotNrip reads), `vram` (each model's rebuilt VRAM, to check textures) |
 | `--debug` | stop with a traceback on the first error instead of skipping that model |
@@ -162,12 +161,6 @@ added since:
   OBJECT/GiantCross/  OBJECT/OuterWall_Brick/ (+ _Small)  OBJECT/ShuttingWindow/
   OBJECT/SwordFamiliar/ (+ _Lv50)  OBJECT/SwordFamiliar_Unused/ (the unused UV sets)
 ```
-
-With `--preview`, each folder also gets a `preview.glb` for The Models Resource's 3D viewer: the
-folder's first model in the layout file (so `House_A` for `BG/House`, `Save_Coffin` for
-`BG/Save_Coffin`; reorder the lines to pick another), with its textures inside, posed at the
-first frame of its first animation (morph targets and hidden parts included), and no animations.
-`Unused_Orb` is the one exception: its first frame is still empty, so its preview shows the last.
 
 Edit the file to move things around (`--layout other.tsv` to use another one). A model the file
 doesn't list goes to its automatic folder (the first column of the table above), and the console
