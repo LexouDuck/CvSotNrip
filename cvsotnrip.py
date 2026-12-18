@@ -56,7 +56,7 @@ STAGE_OPTS = {
 
 
 def rip(args):
-    log = Log()
+    log = Log(verbose=args.verbose)
     files = open_game(args.input)
     if files.version != "us":
         if files.exists("DRA.BIN"):
@@ -153,6 +153,7 @@ def main():
                     help="put the PNGs inside the .bin instead of referencing the files next to it")
     cli.add_dump(ap, DUMPS)
     cli.add_list(ap)
+    cli.add_verbose(ap)
     ap.add_argument("--debug", action="store_true", help="stop with a traceback on the first error")
     return rip(ap.parse_args())
 

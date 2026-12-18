@@ -137,6 +137,7 @@ roughly 10 MB zipped). `.chd` / `.pbp` images must be converted to `.bin/.cue` f
 | `--dump KINDS` | instead of ripping, write these (comma-separated) to `<out>/_dump/<kind>/` and stop: `files` (the game's files), `sample` (`sotn_files.zip`, the ~70 files CvSotNrip reads), `vram` (each model's rebuilt VRAM, to check textures) |
 | `--list` | list the models that would be ripped (folder and name, registry key), write nothing and stop |
 | `--debug` | stop with a traceback on the first error instead of skipping that model |
+| `-v`, `--verbose` | print more: what is being done, details, and a traceback for each model that fails |
 
 Each file read is compared with the US release's SHA-1 (from sotn-decomp). Other releases
 (Japanese, European, Greatest Hits revisions...) are reported, and their models will very likely
