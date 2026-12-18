@@ -1,6 +1,7 @@
 """
 CvSotNrip - rips the 3D models of Castlevania: Symphony of the Night (PS1, US release)
-into one folder per model, each with .gltf/.bin, .dae, .obj/.mtl and .png textures.
+into one folder per model, each with .gltf/.bin (or the --formats asked for: .glb, .dae,
+.obj/.mtl, .blend) and .png textures.
 
     python cvsotnrip.py "Castlevania - Symphony of the Night (USA) (Track 1).bin" -o sotn_models
     python cvsotnrip.py game.cue -o out --only Spellbook,Clock_Tower
@@ -21,6 +22,7 @@ from gamefiles import disc_names, open_game, pack_files   # noqa: E402
 from models import REGISTRY       # noqa: E402
 from riplib import export as riplib_export  # noqa: E402
 from riplib import cli  # noqa: E402
+from riplib.blend import BlendJobs  # noqa: E402
 from riplib.log import Log  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -84,6 +86,8 @@ def rip(args):
     for name, sub in layout.items():
         preview_of.setdefault(sub, name)
     os.makedirs(args.output, exist_ok=True)
+    formats = cli.formats(args)
+    blends = BlendJobs(log=log.info)
     manifest = ["folder\tfile\tdescription\tparts\tfaces\ttextures"]
     for key, fn in REGISTRY:
         try:
@@ -115,9 +119,8 @@ def rip(args):
             folder = os.path.join(args.output, *sub.split("/"))
             os.makedirs(folder, exist_ok=True)
             model = export.to_model(r, extras=dict(description=m.info))
-            formats = [f for f in ("gltf", "dae", "obj") if not getattr(args, "no_" + f)]
             riplib_export.write_model(folder, model, formats, embed_textures=args.embed_textures,
-                                      comment=m.info)
+                                      comment=m.info, blend=blends)
             if args.preview and preview_of.setdefault(sub, m.name) == m.name:
                 riplib_export.write_glb(folder, export.to_model(export.first_frame(r), extras=dict(description=m.info)),
                                         embed_textures=True, name="preview")
@@ -130,6 +133,7 @@ def rip(args):
         return 0
     with open(os.path.join(args.output, "manifest.tsv"), "w", encoding="utf-8", newline="\n") as f:
         f.write("\n".join(manifest) + "\n")
+    log.warnings += blends.run()
     log.done(args.output)
     files.close()
     return 0
@@ -144,9 +148,7 @@ def main():
     ap.add_argument("--layout", default=os.path.join(HERE, "output_layout.tsv"),
                     help="file saying which folder each model goes to (default output_layout.tsv; "
                          "'none' = automatic folders)")
-    ap.add_argument("--no-gltf", action="store_true")
-    ap.add_argument("--no-dae", action="store_true")
-    ap.add_argument("--no-obj", action="store_true")
+    cli.add_formats(ap)
     ap.add_argument("--preview", action="store_true",
                     help="also write a preview.glb in each folder (for The Models Resource): its first model "
                          "in the layout file, textures inside, posed at the first frame of its first animation, "

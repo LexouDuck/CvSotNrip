@@ -6,9 +6,11 @@ Rips the 3D models of the PlayStation version of *Castlevania: Symphony of the N
 | file | contents |
 |---|---|
 | `<name>.gltf` + `<name>.bin` | glTF 2.0, one node per part, unlit materials, vertex colours |
-| `<name>.dae` | COLLADA 1.4.1 |
-| `<name>.obj` / `.mtl` | Wavefront OBJ (vertex colours as `v x y z r g b`) |
-| `<name>_texNN.png` | textures, shared by all three formats |
+| `<name>.glb` | with `--formats glb`: the same in one binary glTF file |
+| `<name>.dae` | with `--formats dae`: COLLADA 1.4.1 |
+| `<name>.obj` / `.mtl` | with `--formats obj`: Wavefront OBJ (vertex colours as `v x y z r g b`) |
+| `<name>.blend` | with `--formats blend`: the glTF imported into Blender, saved (needs Blender: on the PATH, or through `BLENDER`) |
+| `<name>_texNN.png` | textures, shared by all the formats |
 
 and a `manifest.tsv` listing every model (folder, name, description, part / polygon / texture counts).
 
@@ -16,7 +18,8 @@ The glTF references its textures as the PNG files beside it rather than containi
 since The Models Resource wants textures as separate files. Keep the PNGs next to the
 `.gltf`/`.bin` when moving them. `--embed-textures` puts them inside the `.bin` instead.
 
-No GUI and no Blender needed: plain Python 3.9+ with `numpy` and `Pillow`.
+No GUI and no Blender needed (except for `.blend` files): plain Python 3.9+ with `numpy` and
+`Pillow`.
 
 ## What it rips
 
@@ -129,7 +132,7 @@ roughly 10 MB zipped). `.chd` / `.pbp` images must be converted to `.bin/.cue` f
 |---|---|
 | `--only LIST` | only these models / folders |
 | `--layout FILE` | which folder each model goes to (default `output_layout.tsv`; `none` = the automatic folders) |
-| `--no-gltf`, `--no-dae`, `--no-obj` | skip those formats |
+| `--formats LIST` | what to write for each model, comma-separated: `gltf` (`.gltf` + `.bin`), `glb`, `dae`, `obj`, `blend` (made by Blender from the glTF; Blender is found on the PATH or through `BLENDER`); `none` for the textures only. Default: `gltf` (`--format` is the same option) |
 | `--preview` | also write a `preview.glb` in each folder (see below) |
 | `--embed-textures` | put the PNGs inside the `.bin` instead of next to it |
 | `--dump KINDS` | instead of ripping, write these (comma-separated) to `<out>/_dump/<kind>/` and stop: `files` (the game's files), `sample` (`sotn_files.zip`, the ~70 files CvSotNrip reads), `vram` (each model's rebuilt VRAM, to check textures) |
