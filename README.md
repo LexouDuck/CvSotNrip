@@ -212,11 +212,11 @@ their first frame.
 | `cvsotnrip.py` | command line |
 | `output_layout.tsv` | output folder of each model |
 | `gamefiles.py` | disc image / folder / zip access, US release checksums |
-| `riplib/` | code shared by every *rip script (FF8rip, FF9rip, FFTrip, CvSotNrip, MGSrip, MPHDSrip, SotCrip, SC2rip; the same files in each): `discimage.py` + `ecm.py` read disc images (`.cue`/`.bin`/`.iso`/`.bin.ecm`), `ndsrom.py` DS ROMs |
+| `riplib/` | code shared by every *rip script (FF8rip, FF9rip, FFTrip, CvSotNrip, MGSrip, MPHDSrip, SotCrip, SC2rip; the same files in each): `discimage.py` + `ecm.py` read disc images (`.cue`/`.bin`/`.iso`/`.bin.ecm`), `ndsrom.py` DS ROMs; `model.py` is the model every ripper builds before writing files (nodes, meshes, skins, materials, animations), which `export.py` writes as glTF, GLB, COLLADA and OBJ |
 | `psx.py` | VRAM, texture page decoding, GTE rotation matrices |
 | `sotngfx.py` | SotN decompression, VRAM and palette rebuild |
 | `model.py` | polygons → per-material triangle lists and cropped textures |
-| `export.py` | glTF+bin / OBJ+MTL / DAE writers (adapted from FF9rip's static exporter) |
+| `export.py` | turns a ripped model into the riplib model (`riplib/model.py`), which `riplib/export.py` writes as glTF+bin / OBJ+MTL / DAE |
 | `models/*.py` | one extractor per object, each documented with the sotn-decomp source it follows |
 | `tools/pack_game_files.py` | copies the files CvSotNrip needs off a disc image into a small zip |
 | `tools/render_gltf.py` | software renderer for checking exports (`.gltf` or `.glb`) (`--camera --fov 14.25` shows `Royal_Chapel_Hall` as the game does, `--camera --fov 67.4` `Catacombs_Cavern`; `--anim N --frames 0,30,60` renders frames of a clip) |

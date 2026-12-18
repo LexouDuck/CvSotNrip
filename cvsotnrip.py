@@ -20,6 +20,7 @@ import export                     # noqa: E402
 import model as modelmod          # noqa: E402
 from gamefiles import open_game   # noqa: E402
 from models import REGISTRY       # noqa: E402
+from riplib import export as riplib_export  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
@@ -83,17 +84,13 @@ def rip(args):
             r = export.Ripped(m.name, materials, objects, m)
             folder = os.path.join(args.output, *sub.split("/"))
             os.makedirs(folder, exist_ok=True)
-            export.write_textures(folder, r)
-            if not args.no_gltf:
-                export.write_gltf(folder, r, extras=dict(description=m.info),
-                                  embed_textures=args.embed_textures)
-            if not args.no_obj:
-                export.write_obj(folder, r, comment=m.info)
-            if not args.no_dae:
-                export.write_dae(folder, r)
+            model = export.to_model(r, extras=dict(description=m.info))
+            formats = [f for f in ("gltf", "dae", "obj") if not getattr(args, "no_" + f)]
+            riplib_export.write_model(folder, model, formats, embed_textures=args.embed_textures,
+                                      comment=m.info)
             if args.preview and preview_of.setdefault(sub, m.name) == m.name:
-                export.write_glb(os.path.join(folder, "preview.glb"), export.first_frame(r),
-                                 extras=dict(description=m.info))
+                riplib_export.write_glb(folder, export.to_model(export.first_frame(r), extras=dict(description=m.info)),
+                                        embed_textures=True, name="preview")
             ntex = len({mm["slot"] for mm in materials.values() if mm["texture"] is not None})
             manifest.append(f"{sub}\t{m.name}\t{m.info}\t{len(m.parts)}\t{m.face_count()}\t{ntex}")
             extra = f" (also loaded {', '.join(dict.fromkeys(m.loaded))})" if m.loaded else ""
