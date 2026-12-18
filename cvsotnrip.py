@@ -5,6 +5,7 @@ into one folder per model, each with .gltf/.bin (or the --formats asked for: .gl
 
     python cvsotnrip.py "Castlevania - Symphony of the Night (USA) (Track 1).bin" -o sotn_models
     python cvsotnrip.py game.cue -o out --only Spellbook,Clock_Tower
+    python cvsotnrip.py game.cue --list                 # what would be ripped
     python cvsotnrip.py sotn_files.zip -o out        # the zip from tools/pack_game_files.py
     python cvsotnrip.py extracted_disc_folder/ -o out
 
@@ -81,7 +82,8 @@ def rip(args):
         return 0
     only = {s.strip().lower() for s in args.only.split(",")} if args.only else None
     layout = load_layout(args.layout)
-    os.makedirs(args.output, exist_ok=True)
+    if not args.list:
+        os.makedirs(args.output, exist_ok=True)
     formats = cli.formats(args)
     blends = BlendJobs(log=log.info)
     manifest = ["folder\tfile\tdescription\tparts\tfaces\ttextures"]
@@ -102,6 +104,9 @@ def rip(args):
                 continue
             if layout and m.name not in layout:
                 log.warn(f"{m.name} isn't in the layout file: it goes to {m.folder}/")
+            if args.list:
+                log.listed(f"{sub}/{m.name}", key, m.info)
+                continue
             materials, objects = modelmod.build(m, vb)
             if "vram" in dumps:        # the VRAM the model's textures were cut from, not the model
                 from PIL import Image
@@ -121,7 +126,9 @@ def rip(args):
             manifest.append(f"{sub}\t{m.name}\t{m.info}\t{len(m.parts)}\t{m.face_count()}\t{ntex}")
             extra = f"(also loaded {', '.join(dict.fromkeys(m.loaded))})" if m.loaded else ""
             log.model(f"{sub}/{m.name}", key, model, extra)
-    if dumps:
+    if dumps or args.list:
+        if args.list:
+            log.listed_done()
         files.close()
         return 0
     with open(os.path.join(args.output, "manifest.tsv"), "w", encoding="utf-8", newline="\n") as f:
@@ -145,6 +152,7 @@ def main():
     ap.add_argument("--embed-textures", action="store_true",
                     help="put the PNGs inside the .bin instead of referencing the files next to it")
     cli.add_dump(ap, DUMPS)
+    cli.add_list(ap)
     ap.add_argument("--debug", action="store_true", help="stop with a traceback on the first error")
     return rip(ap.parse_args())
 

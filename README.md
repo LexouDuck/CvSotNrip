@@ -135,6 +135,7 @@ roughly 10 MB zipped). `.chd` / `.pbp` images must be converted to `.bin/.cue` f
 | `--formats LIST` | what to write for each model, comma-separated: `gltf` (`.gltf` + `.bin`), `glb`, `dae`, `obj`, `blend` (made by Blender from the glTF; Blender is found on the PATH or through `BLENDER`); `none` for the textures only. Default: `gltf` (`--format` is the same option) |
 | `--embed-textures` | put the PNGs inside the `.bin` instead of next to it |
 | `--dump KINDS` | instead of ripping, write these (comma-separated) to `<out>/_dump/<kind>/` and stop: `files` (the game's files), `sample` (`sotn_files.zip`, the ~70 files CvSotNrip reads), `vram` (each model's rebuilt VRAM, to check textures) |
+| `--list` | list the models that would be ripped (folder and name, registry key), write nothing and stop |
 | `--debug` | stop with a traceback on the first error instead of skipping that model |
 
 Each file read is compared with the US release's SHA-1 (from sotn-decomp). Other releases
